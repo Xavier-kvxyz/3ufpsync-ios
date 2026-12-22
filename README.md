@@ -6,21 +6,6 @@
 
 简体中文 | [English](README.en.md)
 
-> **重要说明（2026-12-21）**
->
-> 3uTools 授权接口（`a1-s` / `a2-s.3u.com`）目前已不可用，新设备无法再通过 3u 完成授权。
->
-> 我们尝试用 aid（`aid.aidserv.cn`）替代并发布过 v1.0.5，但实测 aid 公共默认账号的 FairPlay keybag 与 3uTools 的 c1f2 账号不匹配：aid 授权可以完成、IPA 也能安装，但启动 3uTools c1f2 包时会提示“请通过购买时使用的 Apple 账户登录”或直接闪退。aid 公共服务器没有 c1f2 账号的 SC Info，`GenerateRS` 只接受 DSID 不能传入 FairPlay 凭证，因此无法直接兼容 c1f2 包。
->
-> 因此 **v1.0.5 已删除，main 已回退到 v1.0.4**，aid 代码只保留在实验分支。
->
-> 当前状态：
-> - 已经完成 3u 授权的设备：不受影响，仍可安装 c1f2 加密 IPA（安装仍需 Wi-Fi 和内置/外部回环）
-> - 未授权设备 / 抹机或恢复备份后的设备：暂时无法重新授权，只能等待 3u 接口恢复或新的兼容授权方案
-> - v1.0.4 仍可在 Releases 获取
->
-> 对 v1.0.5 造成的困扰深表歉意。
-
 ## 这个 App 能做什么
 
 - **无线配对**：iOS 27 上可以直接在手机里和自己配对，配对码会显示在 App 和灵动岛；也可以导入电脑生成的远程配对文件。
@@ -104,8 +89,12 @@ GitHub Actions 固定使用 Xcode 27，先跑协议测试和 IPA 测试，再构
 
 ## 致谢
 
-协议研究来自 [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync)（MIT）；内置的 LocalDevVPN IPA 来自该仓库。
+- 协议研究与 3uTools/c1f2 流程来自 [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync)（MIT）；内置的 LocalDevVPN IPA 来自该仓库。
+- aid 授权协议、aid-cli 与示例 IPA（`h1.0.25.ipa`、`tonbu11.1.0.ipa`、`ChatGPT 1.2023.21 1.ipa`）来自 [aidserv/aid](https://github.com/aidserv/aid)（Apache-2.0）。
+- 底层设备通信使用 [jkcoxson/idevice](https://github.com/jkcoxson/idevice)（MIT）；SINF 格式参考 [fairplay-decrypt](https://github.com/EthanArbuckle/fairplay-decrypt) 和 [fairplay-scinfo](https://github.com/vnc0/fairplay-scinfo)。
 
 ## 许可
 
-MIT。见 [LICENSE](LICENSE)。
+本仓库以 MIT 许可发布，见 [LICENSE](LICENSE)。
+
+aid 相关协议、工具与示例 IPA 来自 [aidserv/aid](https://github.com/aidserv/aid)，遵循 Apache License 2.0；内置 LocalDevVPN IPA 来自 [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync)，遵循其仓库许可。

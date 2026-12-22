@@ -6,21 +6,6 @@
 
 English | [简体中文](README.md)
 
-> **Important Notice (2026-12-21)**
->
-> The 3uTools authorization endpoints (`a1-s` / `a2-s.3u.com`) are currently unavailable, so new devices can no longer be authorized through 3u.
->
-> We tried using aid (`aid.aidserv.cn`) as a replacement and published v1.0.5. Testing showed that the default account's FairPlay keybag on the public aid server does not match the 3uTools c1f2 account: aid authorization completes and IPAs install, but launching 3uTools c1f2 packages prompts "sign in with the Apple ID used to purchase" or crashes immediately. The public aid server has no SC Info for the c1f2 account, and `GenerateRS` only accepts a DSID rather than a FairPlay credential, so it cannot directly authorize c1f2 packages.
->
-> Therefore **v1.0.5 has been deleted and `main` has been rolled back to v1.0.4**; the aid code remains only on experimental branches.
->
-> Current status:
-> - Devices already authorized via 3u: unaffected; c1f2-encrypted IPAs can still be installed (Wi-Fi and loopback are still required).
-> - Unauthorized devices / devices after erase or restore: re-authorization is temporarily unavailable until the 3u endpoints return or another compatible authorization method is found.
-> - v1.0.4 remains available in Releases.
->
-> We apologize for the confusion caused by v1.0.5.
-
 ## What This App Does
 
 - **Wireless pairing**: On iOS 27, you can pair directly from the phone itself, and the pairing code appears in the app and in the Dynamic Island; you can also import a remote pairing file generated on a computer.
@@ -104,8 +89,12 @@ Underlying device communication uses the FFI from [jkcoxson/idevice](https://git
 
 ## Credits
 
-Protocol research comes from [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync) (MIT); the bundled LocalDevVPN IPA comes from that repository.
+- Protocol research and the 3uTools/c1f2 flow come from [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync) (MIT); the bundled LocalDevVPN IPA comes from that repository.
+- The aid authorization protocol, aid-cli, and sample IPAs (`h1.0.25.ipa`, `tonbu11.1.0.ipa`, `ChatGPT 1.2023.21 1.ipa`) come from [aidserv/aid](https://github.com/aidserv/aid) (Apache-2.0).
+- Underlying device communication uses [jkcoxson/idevice](https://github.com/jkcoxson/idevice) (MIT); the SINF format references [fairplay-decrypt](https://github.com/EthanArbuckle/fairplay-decrypt) and [fairplay-scinfo](https://github.com/vnc0/fairplay-scinfo).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+This repository is released under the MIT License. See [LICENSE](LICENSE).
+
+The aid protocol, tools, and sample IPAs come from [aidserv/aid](https://github.com/aidserv/aid) under the Apache License 2.0; the bundled LocalDevVPN IPA comes from [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync) under that repository's license.

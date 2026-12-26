@@ -99,10 +99,14 @@ final class InstallViewModel: ObservableObject {
         wireless = WirelessPairing()
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         pairingURL = documents.appendingPathComponent("pairing.plist")
-        if let storedDate = UserDefaults.standard.object(forKey: "lastAuthorizedAt") as? Date {
-            authorizationDate = storedDate
+        if let record = AuthorizationStore.load() {
+            authorizationDate = record.firstAuthorizedAt
+            authorizedUDID = record.udid
+        } else if let storedDate = UserDefaults.standard.object(forKey: "lastAuthorizedAt") as? Date,
+                  let storedUDID = UserDefaults.standard.string(forKey: "lastAuthorizedUDID") {
+            authorizationDate = AuthorizationStore.save(udid: storedUDID, date: storedDate)
+            authorizedUDID = storedUDID
         }
-        authorizedUDID = UserDefaults.standard.string(forKey: "lastAuthorizedUDID")
         loadStoredPairing()
         loadImportedIPAs()
 
@@ -125,6 +129,21 @@ final class InstallViewModel: ObservableObject {
     // MARK: - Derived state
 
     var hasPairing: Bool { pairingKind != nil && pairingData != nil }
+    var hasDirectPairing: Bool { pairingKind?.hasLockdown == true }
+    var hasDirectCandidate: Bool { !DirectLockdownTransport.candidates().isEmpty }
+    var isDirectReady: Bool { hasDirectPairing && hasDirectCandidate }
+    var directStatusText: String {
+        guard hasPairing else { return LD("免 VPN · 未配对") }
+        guard hasDirectPairing else { return LD("免 VPN · 需要复合配对") }
+        guard hasDirectCandidate else { return LD("免 VPN · 等待 Wi-Fi/热点") }
+        return LD("免 VPN · 就绪")
+    }
+    var directGuidance: String {
+        guard hasPairing else { return LD("导入配对文件后，这里会检测免 VPN 直连是否就绪。") }
+        guard hasDirectPairing else { return LD("当前配对不支持直连；请导入传统或复合配对文件。") }
+        guard hasDirectCandidate else { return LD("未检测到 Wi-Fi 或个人热点；连接后即可免 VPN 直连。") }
+        return LD("已检测到 Wi-Fi/热点，安装时会优先使用免 VPN 直连。")
+    }
     /// Direct lockdown and RPPairing are both supported now; the old
     /// "legacy lockdown is read-only" warning is obsolete.
     var requiresRemotePairing: Bool { false }
@@ -211,7 +230,6 @@ final class InstallViewModel: ObservableObject {
                 return
             }
             try savePairing(data)
-            if pairingData != data { clearStoredAuthorization() }
             pairingData = data
             pairingKind = kind
             pairingName = url.lastPathComponent
@@ -245,7 +263,6 @@ final class InstallViewModel: ObservableObject {
             appendLog(String(format: L("无线配对记录保存失败：%@"), String(error.localizedDescription)))
             return
         }
-        if pairingData != data { clearStoredAuthorization() }
         pairingData = data
         pairingKind = kind
         pairingName = L("无线配对记录")
@@ -261,7 +278,6 @@ final class InstallViewModel: ObservableObject {
         pairingKind = nil
         pairingName = nil
         pairingByteCount = 0
-        clearStoredAuthorization()
         appendLog(L("已清除配对记录"))
     }
 
@@ -379,7 +395,7 @@ final class InstallViewModel: ObservableObject {
 
     func run(source: InstallSource) {
         guard !isInstalling else { return }
-        let skipAuthorization = source != .reauthorize && hasStoredAuthorization
+        let skipAuthorization = source != .reauthorize
         guard let configuration = makeConfiguration(skipAuthorization: skipAuthorization) else {
             installError = L("尚未配对。请先在“设置”里完成无线配对或导入配对文件。")
             failureFeedbackCount += 1
@@ -455,7 +471,7 @@ final class InstallViewModel: ObservableObject {
             appendLog(String(format: L("无法开始批量安装：IPA 文件不存在 %@"), String(item.originalName)))
             return
         }
-        guard let configuration = makeConfiguration(skipAuthorization: hasStoredAuthorization) else {
+        guard let configuration = makeConfiguration(skipAuthorization: true) else {
             installError = L("尚未配对。请先在“设置”里完成无线配对或导入配对文件。")
             failureFeedbackCount += 1
             appendLog(L("无法开始安装：缺少配对记录"))
@@ -563,7 +579,7 @@ final class InstallViewModel: ObservableObject {
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         formatter.locale = L10n.locale
-        return String(format: L("上次授权：%@"), formatter.string(from: authorizationDate))
+        return String(format: LD("首次授权：%@"), formatter.string(from: authorizationDate))
     }
 
     func cancelInstall() {
@@ -631,10 +647,10 @@ final class InstallViewModel: ObservableObject {
         case .log(let line):
             appendLog(line)
         case .authorized(let udid):
-            let now = Date()
-            authorizationDate = now
+            let firstDate = AuthorizationStore.save(udid: udid, date: Date())
+            authorizationDate = firstDate
             authorizedUDID = udid
-            UserDefaults.standard.set(now, forKey: "lastAuthorizedAt")
+            UserDefaults.standard.set(firstDate, forKey: "lastAuthorizedAt")
             UserDefaults.standard.set(udid, forKey: "lastAuthorizedUDID")
         case .finished(let report):
             receivedFinished = true

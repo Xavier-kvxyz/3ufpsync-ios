@@ -167,6 +167,25 @@ final class LegacyTunnel {
                        devices: devices, fds: fds)
     }
 
+    /// Starts the legacy ATC service and returns a plain TCP socket suitable
+    /// for `AtcConnection(socket:log:)`.
+    static func startATCSocket(handles: Handles, host: String) throws -> Int32 {
+        var port: UInt16 = 0
+        var tls = false
+        var err: UnsafeMutablePointer<IdeviceFfiError>?
+        "com.apple.atc".withCString { err = lockdownd_start_service(handles.lockdownd, $0, &port, &tls) }
+        if let err = take(err, "启动 com.apple.atc 失败") { throw err }
+        guard !tls else {
+            throw NSError(domain: "LegacyTunnel", code: 10,
+                          userInfo: [NSLocalizedDescriptionKey: "classic ATC 需要使用 TLS，当前未实现"])
+        }
+        guard let fd = connectFD(host: host, port: port) else {
+            throw NSError(domain: "LegacyTunnel", code: 11,
+                          userInfo: [NSLocalizedDescriptionKey: "无法连接 com.apple.atc 端口 \(port)"])
+        }
+        return fd
+    }
+
     /// Uploads and installs one IPA through classic AFC/installation_proxy.
     static func install(host: String, pairingData: Data, ipaURL: URL,
                         progress: ((Double) -> Void)? = nil,

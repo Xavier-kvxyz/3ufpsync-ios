@@ -60,10 +60,13 @@ extension InstallEngine {
             // iOS 15/16: classic lockdown over any loopback provider (built-in,
             // LocalDevVPN, reflector). Requires a classic/composite pairing file
             // and an already-authorized device keybag.
+            let classicPortReachable = LegacyTunnel.isReachable(host: configuration.peerIP, port: 62078)
+            let rsdPortReachable = LegacyTunnel.isReachable(host: configuration.peerIP,
+                                                             port: configuration.remotePairingPort)
             if configuration.pairingKind.hasLockdown,
                configuration.skipAuthorization,
                source != .reauthorize,
-               LegacyTunnel.isReachable(host: configuration.peerIP) {
+               classicPortReachable, !rsdPortReachable {
                 try runLegacyLoopbackInstall(configuration: configuration, source: source,
                                              cancelToken: cancelToken, onEvent: onEvent,
                                              appName: &appName, bundleID: &bundleID)

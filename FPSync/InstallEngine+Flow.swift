@@ -48,7 +48,7 @@ extension InstallEngine {
         }
 
         do {
-            idevice_set_global_timeout(60)
+            idevice_set_global_timeout(120)
             guard isValidIPv4(configuration.peerIP) else {
                 throw InstallFailure(message: String(format: L("对端地址不是 IPv4：%@"), String(configuration.peerIP)))
             }
@@ -268,7 +268,7 @@ extension InstallEngine {
             log(String(format: LD("开始上传：%d 字节 → %@"), Int(total), String(remotePath)))
             while true {
                 try checkCancelled()
-                let chunk = try fileHandle.read(upToCount: 64 * 1024) ?? Data()
+                let chunk = try fileHandle.read(upToCount: 16 * 1024) ?? Data()
                 if chunk.isEmpty { break }
                 try AfcIO.write(handle: writeHandle, data: chunk, checkCancelled: checkCancelled)
                 sent += chunk.count
@@ -281,8 +281,10 @@ extension InstallEngine {
                     log(String(format: L("已上传 %d MB / %d MB"), Int(mb), Int(max(1, total / (1024 * 1024)))))
                 }
             }
+            log(String(format: "上传数据发送完成：%d 字节，准备关闭文件", Int(sent)))
             AfcIO.close(handle: writeHandle)
             closed = true
+            log("上传文件关闭完成")
             log(String(format: L("上传完成：%d 字节 → %@"), Int(sent), String(remotePath)))
             onEvent(.progress(1.0))
             try checkCancelled()

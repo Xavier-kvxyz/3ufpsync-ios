@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import IDevice
 
@@ -121,6 +122,28 @@ enum AfcIO {
         if let err = path.withCString({ afc_make_directory(client, $0) }) {
             idevice_error_free(err)
         }
+    }
+
+    static func listDirectory(client: OpaquePointer, path: String) -> [String] {
+        var entries: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>? = nil
+        var count = 0
+        if let err = path.withCString({ afc_list_directory(client, $0, &entries, &count) }) {
+            idevice_error_free(err)
+            return []
+        }
+        guard let entries else { return [] }
+        defer {
+            for i in 0..<count {
+                if let name = entries[i] { idevice_string_free(name) }
+            }
+            free(entries)
+        }
+        var names: [String] = []
+        names.reserveCapacity(count)
+        for i in 0..<count {
+            if let name = entries[i] { names.append(String(cString: name)) }
+        }
+        return names
     }
 
     @discardableResult

@@ -257,9 +257,21 @@ extension InstallEngine {
             stageEvent(.upload, L("正在上传安装包…"))
             AfcIO.makeDirectory(client: afc, path: "/PublicStaging")
             // 固定文件名：先删掉上次异常退出可能留下的同名包，再上传。
-            let legacyStagingPath = "/PublicStaging/fpsync-staging.ipa"
-            let legacyCleaned = AfcIO.remove(client: afc, path: legacyStagingPath)
-            log("清理旧 staging：\(legacyCleaned ? "成功" : "失败或不存在")")
+            let stagingDir = "/PublicStaging"
+            let stagingEntries = AfcIO.listDirectory(client: afc, path: stagingDir)
+            let staleStaging = stagingEntries.filter {
+                $0 == "fpsync-staging.ipa" || ($0.hasPrefix("fpsync-staging-") && $0.hasSuffix(".ipa"))
+            }
+            log("发现旧 staging：\(staleStaging.count) 个")
+            var stagingCleanupFailed: [String] = []
+            for name in staleStaging {
+                let removed = AfcIO.remove(client: afc, path: stagingDir + "/" + name)
+                log("清理 staging \(name)：\(removed ? "成功" : "失败")")
+                if !removed { stagingCleanupFailed.append(name) }
+            }
+            if !stagingCleanupFailed.isEmpty {
+                throw InstallFailure(message: String(format: LD("清理旧 staging 失败：%@，请重启设备后重试"), stagingCleanupFailed.joined(separator: ", ")))
+            }
             let remotePath = "/PublicStaging/fpsync-staging-\(UUID().uuidString.prefix(8)).ipa"
             log("本次 staging：\(remotePath)")
             defer {

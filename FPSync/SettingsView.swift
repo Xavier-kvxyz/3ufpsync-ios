@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage("appLanguage") private var appLanguage = "system"
     @AppStorage("authProvider") private var authProvider = "threeu"
     @State private var sourceCredential = ""
+    @State private var showAuthOptions = false
     @State private var showPairingImporter = false
     @State private var showClearConfirmation = false
 
@@ -159,19 +160,59 @@ struct SettingsView: View {
 
     private var authProviderSection: some View {
         Section {
-            Picker(LD("授权服务"), selection: $authProvider) {
-                Text("3uTools").font(.system(.body, design: .monospaced)).tag("threeu")
-                Text("i4Tools").font(.system(.body, design: .monospaced)).tag("i4")
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    showAuthOptions.toggle()
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(LD("授权服务"))
+                        .foregroundStyle(.primary)
+                    Spacer(minLength: 8)
+                    Text(authProvider == "i4" ? LD("i4（a775 包）") : LD("3uTools（c1f2 包）"))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Image(systemName: showAuthOptions ? "chevron.up" : "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
             }
-            .pickerStyle(.menu)
-            .onChange(of: authProvider) { _ in
-                model.reloadAuthorization()
+            .buttonStyle(.plain)
+
+            if showAuthOptions {
+                authOptionRow(id: "threeu", title: LD("3uTools（c1f2 包）"))
+                authOptionRow(id: "i4", title: LD("i4（a775 包）"))
             }
         } header: {
             Text(LD("授权服务"))
         } footer: {
             Text(LD("3uTools 使用 a2-s.3u.com 与 c1f2 账户；i4 使用 a2-s.i4.cn 与 a775 账户。手动导入的 c1f2/a775 IPA 会自动转换到当前目标账户；其他账户加密的原始包需要填写源凭证。"))
         }
+    }
+
+    private func authOptionRow(id: String, title: String) -> some View {
+        Button {
+            authProvider = id
+            model.reloadAuthorization()
+            withAnimation(.easeInOut(duration: 0.18)) {
+                showAuthOptions = false
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Text(title)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                if authProvider == id {
+                    Image(systemName: "checkmark")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(authProvider == id ? .isSelected : [])
     }
 
     // MARK: - Pairing

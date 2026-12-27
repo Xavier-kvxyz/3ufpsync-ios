@@ -4,6 +4,7 @@ import Foundation
 enum L10nDirect {
     private static let table: [String: [String: String]] = [
         "zh-Hant": [
+            "正在安装应用…": "正在安裝應用程式…",
             "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "IPA 同時包含 c1f2 與 a775 的 SINF，拒絕混合 selector 包",
             "3uTools 首次授权": "3uTools 首次授權",
             "i4 首次授权": "i4 首次授權",
@@ -65,6 +66,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "開始上傳：%d 位元組 → %@",
         ],
         "en": [
+            "正在安装应用…": "Installing app…",
             "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "IPA contains both c1f2 and a775 SINF records; mixed-selector packages are rejected.",
             "3uTools 首次授权": "3uTools first authorized",
             "i4 首次授权": "i4 first authorized",
@@ -126,6 +128,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "Upload started: %d bytes → %@",
         ],
         "ja": [
+            "正在安装应用…": "アプリをインストール中…",
             "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "IPA に c1f2 と a775 の SINF が混在しているため、混在 selector パッケージは拒否されます。",
             "3uTools 首次授权": "3uTools 初回認証",
             "i4 首次授权": "i4 初回認証",
@@ -187,6 +190,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "アップロード開始：%d バイト → %@",
         ],
         "ko": [
+            "正在安装应用…": "앱 설치 중…",
             "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "IPA에 c1f2와 a775 SINF가 모두 포함되어 있어 혼합 selector 패키지를 거부합니다.",
             "3uTools 首次授权": "3uTools 최초 인증",
             "i4 首次授权": "i4 최초 인증",
@@ -248,6 +252,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "업로드 시작: %d바이트 → %@",
         ],
         "es": [
+            "正在安装应用…": "Instalando app…",
             "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "El IPA contiene SINF de c1f2 y a775; se rechazan los paquetes con selector mixto.",
             "3uTools 首次授权": "Primera autorización de 3uTools",
             "i4 首次授权": "Primera autorización de i4",
@@ -309,6 +314,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "Subida iniciada: %d bytes → %@",
         ],
         "ar": [
+            "正在安装应用…": "جارٍ تثبيت التطبيق…",
             "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "يحتوي IPA على سجلات SINF من c1f2 وa775 معًا؛ يتم رفض الحزم ذات المحدد المختلط.",
             "3uTools 首次授权": "أول تفويض لـ 3uTools",
             "i4 首次授权": "أول تفويض لـ i4",

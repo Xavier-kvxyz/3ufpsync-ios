@@ -79,6 +79,14 @@ struct SettingsView: View {
                         .foregroundStyle(model.authorizationStatusTint)
                 }
             }
+            InfoRow(LD("3uTools 首次授权")) {
+                Text(firstAuthorizationText(provider: "threeu"))
+                    .foregroundStyle(.secondary)
+            }
+            InfoRow(LD("i4 首次授权")) {
+                Text(firstAuthorizationText(provider: "i4"))
+                    .foregroundStyle(.secondary)
+            }
             if let detail = model.authorizationDetail {
                 Text(detail)
                     .font(.rowCaption)
@@ -260,6 +268,11 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(authProvider == id ? .isSelected : [])
+    }
+
+    private func firstAuthorizationText(provider: String) -> String {
+        guard let record = AuthorizationStore.load(provider: provider) else { return L("未授权") }
+        return DateFormatter.localizedString(from: record.firstAuthorizedAt, dateStyle: .short, timeStyle: .short)
     }
 
     // MARK: - Pairing

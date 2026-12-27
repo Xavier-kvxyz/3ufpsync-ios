@@ -32,6 +32,7 @@ final class ThreeUClient {
     }
 
     private let endpoint: URL
+    private var serviceLabel: String { endpoint.host?.contains("i4") == true ? "i4" : "3u" }
     private static let userAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
         + "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
@@ -62,12 +63,12 @@ final class ThreeUClient {
         }
         let region = ThreeUPack.step2Region(udidHex: hex)
         let body = ThreeUPack.makePack(region: region, kind: ThreeUPack.step2RequestKind)
-        log(String(format: L("3u step2 POST %@ udid=%@ body=%d 字节"), String(endpoint.absoluteString), String(ThreeUPack.maskedUDID(hex)), Int(body.count)))
+        log("\(serviceLabel) step2 POST \(endpoint.absoluteString) udid=\(ThreeUPack.maskedUDID(hex)) body=\(body.count) 字节")
 
         let response = try post(body: body, label: "step2", log: log)
         let result = try ThreeUPack.parseStep2Response(response)
         if !result.crcMatches {
-            log(L("3u step2 WARN CRC 不匹配（继续解析）"))
+            log("\(serviceLabel) step2 WARN CRC 不匹配（继续解析）")
         }
         log(String(format: L("step2 响应值=0x%08x grappa=%ld 字节 "), result.value, result.grappa.count)
             + Self.hexPrefix(result.grappa))
@@ -103,14 +104,14 @@ final class ThreeUClient {
             rq: rq,
             rqSig: rqSig)
         let body = ThreeUPack.makePack(region: region, kind: ThreeUPack.step3RequestKind)
-        log(String(format: L("3u step3 POST %@ type=%u key=%u step2=0x%08x cert=%d readyGrappa=%d rq=%d rqSig=%d body=%d 字节"),
+        log(String(format: "\(serviceLabel) step3 POST %@ type=%u key=%u step2=0x%08x cert=%d readyGrappa=%d rq=%d rqSig=%d body=%d 字节",
                    endpoint.absoluteString, deviceType, keyTypeSupport, step2Value,
                    certificate.count, readyGrappa.count, rq.count, rqSig.count, body.count))
 
         let response = try post(body: body, label: "step3", log: log)
         let result = try ThreeUPack.parseStep3Response(response)
         if !result.crcMatches {
-            log(L("3u step3 WARN CRC 不匹配（继续解析）"))
+            log("\(serviceLabel) step3 WARN CRC 不匹配（继续解析）")
         }
         log(String(format: L("step3 响应 rs=%d 字节 rs.sig=%d 字节 numbers=%d 字节"), Int(result.rs.count), Int(result.rsSig.count), Int(result.numbers.count)))
         return result

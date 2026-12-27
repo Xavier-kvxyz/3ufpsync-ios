@@ -2,6 +2,17 @@ import Darwin
 import Foundation
 import IDevice
 
+private final class LegacyInstallProgressBox {
+    let progress: (Double) -> Void
+    init(_ progress: @escaping (Double) -> Void) { self.progress = progress }
+}
+
+private func legacyInstallProgressCallback(_ value: UInt64, _ context: UnsafeMutableRawPointer?) {
+    guard let context else { return }
+    let box = Unmanaged<LegacyInstallProgressBox>.fromOpaque(context).takeUnretainedValue()
+    box.progress(min(max(Double(value) / 100.0, 0), 1))
+}
+
 /// iOS 15/16 loopback path: classic lockdownd over 10.7.0.1:62078, then
 /// classic AFC and installation_proxy services (no CoreDeviceProxy/RSD).
 final class LegacyTunnel {
@@ -158,6 +169,7 @@ final class LegacyTunnel {
 
     /// Uploads and installs one IPA through classic AFC/installation_proxy.
     static func install(host: String, pairingData: Data, ipaURL: URL,
+                        progress: ((Double) -> Void)? = nil,
                         log: @escaping (String) -> Void) throws {
         let h = try open(host: host, pairingData: pairingData, log: log)
         defer {
@@ -186,7 +198,16 @@ final class LegacyTunnel {
         closed = true
         log(String(format: LD("Legacy 上传完成：%@"), remote))
         var installError: UnsafeMutablePointer<IdeviceFfiError>?
-        remote.withCString { installError = installation_proxy_install(h.installationProxy, $0, nil) }
+        if let progress {
+            let box = LegacyInstallProgressBox(progress)
+            let context = Unmanaged.passUnretained(box).toOpaque()
+            remote.withCString { path in
+                installError = installation_proxy_install_with_callback(h.installationProxy, path, nil,
+                                                                         legacyInstallProgressCallback, context)
+            }
+        } else {
+            remote.withCString { installError = installation_proxy_install(h.installationProxy, $0, nil) }
+        }
         if let err = installError {
             let detail = AfcIO.describe(err)
             idevice_error_free(err)

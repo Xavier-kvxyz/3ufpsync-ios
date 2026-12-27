@@ -266,14 +266,16 @@ extension InstallEngine {
             let total = (try? ipaToInstall.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             var sent = 0
             var lastLoggedMB = -1
+            var lastProgressSent = 0
             log(String(format: LD("开始上传：%d 字节 → %@"), Int(total), String(remotePath)))
             while true {
                 try checkCancelled()
-                let chunk = try fileHandle.read(upToCount: 64 * 1024) ?? Data()
+                let chunk = try fileHandle.read(upToCount: 128 * 1024) ?? Data()
                 if chunk.isEmpty { break }
                 try AfcIO.write(handle: writeHandle, data: chunk, checkCancelled: checkCancelled)
                 sent += chunk.count
-                if total > 0 {
+                if total > 0, sent - lastProgressSent >= 256 * 1024 || sent == total {
+                    lastProgressSent = sent
                     onEvent(.progress(min(1, Double(sent) / Double(total))))
                 }
                 let mb = sent / (1024 * 1024)

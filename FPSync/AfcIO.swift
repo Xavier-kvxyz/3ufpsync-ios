@@ -100,7 +100,7 @@ enum AfcIO {
             var offset = 0
             while offset < data.count {
                 try checkCancelled?()
-                let chunk = min(64 * 1024, data.count - offset)
+                let chunk = min(128 * 1024, data.count - offset)
                 if let err = afc_file_write(handle.file, base + offset, chunk) {
                     let detail = describe(err)
                     idevice_error_free(err)

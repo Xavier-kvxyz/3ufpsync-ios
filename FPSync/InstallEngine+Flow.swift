@@ -243,7 +243,7 @@ extension InstallEngine {
                                                              outputURL: output,
                                                              target: configuration.authProvider.personalizeTarget,
                                                              sourceCredentialHex: configuration.sourceCredentialHex,
-                                                             stripMetadata: true,
+                                                             stripMetadata: false,
                                                              log: log)
                 ipaToInstall = output
                 appName = result.displayName ?? source.displayName

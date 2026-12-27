@@ -269,7 +269,7 @@ extension InstallEngine {
             log(String(format: LD("开始上传：%d 字节 → %@"), Int(total), String(remotePath)))
             while true {
                 try checkCancelled()
-                let chunk = try fileHandle.read(upToCount: 64 * 1024) ?? Data()
+                let chunk = try fileHandle.read(upToCount: 512 * 1024) ?? Data()
                 if chunk.isEmpty { break }
                 try AfcIO.write(handle: writeHandle, data: chunk, checkCancelled: checkCancelled)
                 sent += chunk.count

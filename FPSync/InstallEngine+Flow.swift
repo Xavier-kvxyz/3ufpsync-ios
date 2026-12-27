@@ -60,19 +60,6 @@ extension InstallEngine {
             // iOS 15/16: classic lockdown over any loopback provider (built-in,
             // LocalDevVPN, reflector). Requires a classic/composite pairing file
             // and an already-authorized device keybag.
-            let classicPortReachable = LegacyTunnel.isReachable(host: configuration.peerIP, port: 62078)
-            let rsdPortReachable = LegacyTunnel.isReachable(host: configuration.peerIP,
-                                                             port: configuration.remotePairingPort)
-            if configuration.pairingKind.hasLockdown,
-               configuration.skipAuthorization,
-               source != .reauthorize,
-               classicPortReachable, !rsdPortReachable {
-                try runLegacyLoopbackInstall(configuration: configuration, source: source,
-                                             cancelToken: cancelToken, onEvent: onEvent,
-                                             appName: &appName, bundleID: &bundleID)
-                return
-            }
-
             var adapter: OpaquePointer? = nil
             var handshake: OpaquePointer? = nil
             var directHeartbeat: DirectHeartbeat? = nil
@@ -94,6 +81,11 @@ extension InstallEngine {
                 } catch {
                     log(String(format: LD("直连配对失败：%@"), error.localizedDescription))
                     if !configuration.pairingKind.hasRPPairing {
+                        if tryLegacyFallback(configuration: configuration, source: source,
+                                             cancelToken: cancelToken, onEvent: onEvent,
+                                             appName: &appName, bundleID: &bundleID, log: log) {
+                            return
+                        }
                         log(LD("直连失败且配对文件无 RPPairing，不回退"))
                         throw InstallFailure(message: error.localizedDescription)
                     }
@@ -151,6 +143,11 @@ extension InstallEngine {
                     let raw = lastTunnelFailure ?? L("未知错误")
                     if !portResolution.hasWiFi {
                         throw InstallFailure(message: String(format: L("无法连接配对端口 %@:%d（%@）。当前未连接 Wi-Fi，iOS 在仅使用蜂窝数据时会关闭远程配对端口，请连接 Wi-Fi 后重试"), String(configuration.peerIP), Int(effectivePort), String(raw)))
+                    }
+                    if tryLegacyFallback(configuration: configuration, source: source,
+                                         cancelToken: cancelToken, onEvent: onEvent,
+                                         appName: &appName, bundleID: &bundleID, log: log) {
+                        return
                     }
                     if !portResolution.reachable {
                         throw InstallFailure(message: String(format: L("无法连接配对端口 %@:%d（%@）。端口不可达，请确认内置回环或 LocalDevVPN 等外部回环已真正连通，并保持 Wi-Fi 连接"), String(configuration.peerIP), Int(effectivePort), String(raw)))
@@ -476,6 +473,29 @@ extension InstallEngine {
         onEvent(.authorized(udid: udid))
         idevice_stream_free(atcStream)
         atcStreamRaw = nil
+    }
+
+    private static func tryLegacyFallback(configuration: Configuration,
+                                          source: InstallSource,
+                                          cancelToken: CancelToken,
+                                          onEvent: @escaping (InstallEvent) -> Void,
+                                          appName: inout String,
+                                          bundleID: inout String?,
+                                          log: (String) -> Void) -> Bool {
+        guard configuration.pairingKind.hasLockdown,
+              configuration.skipAuthorization,
+              source != .reauthorize,
+              LegacyTunnel.isReachable(host: configuration.peerIP, port: 62078) else { return false }
+        log(LD("RSD 不可用，尝试 classic lockdown 回环"))
+        do {
+            try runLegacyLoopbackInstall(configuration: configuration, source: source,
+                                         cancelToken: cancelToken, onEvent: onEvent,
+                                         appName: &appName, bundleID: &bundleID)
+            return true
+        } catch {
+            log(String(format: "classic lockdown 回退失败：%@", error.localizedDescription))
+            return false
+        }
     }
 
     private static func runLegacyLoopbackInstall(configuration: Configuration,

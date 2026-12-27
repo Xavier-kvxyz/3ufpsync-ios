@@ -27,7 +27,8 @@ final class LegacyTunnel {
                              ai_protocol: 0, ai_addrlen: 0, ai_addr: nil,
                              ai_canonname: nil, ai_next: nil)
         var result: UnsafeMutablePointer<addrinfo>?
-        guard getaddrinfo(host, String(port), &hints, &result) == 0, let first = result else { return nil }
+        let gai = host.withCString { getaddrinfo($0, String(port), &hints, &result) }
+        guard gai == 0, let first = result else { return nil }
         defer { freeaddrinfo(first) }
         var current: UnsafeMutablePointer<addrinfo>? = first
         while let info = current {

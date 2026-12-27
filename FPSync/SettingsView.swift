@@ -173,20 +173,20 @@ struct SettingsView: View {
                     Text(LD("i4（a775 包）"))
                 }
             } label: {
-                HStack(spacing: 8) {
-                    Text(authProvider == "i4" ? LD("i4（a775 包）") : LD("3uTools（c1f2 包）"))
-                        .lineLimit(1)
-                        .multilineTextAlignment(.leading)
+                HStack(spacing: 6) {
+                    Text(LD("授权服务"))
                     Spacer(minLength: 8)
+                    Text(authProvider == "i4" ? LD("i4（a775 包）") : LD("3uTools（c1f2 包）"))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.tertiary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
         } header: {
-            Text(LD("授权服务"))
+            EmptyView()
         } footer: {
             Text(LD("3uTools 使用 a2-s.3u.com 与 c1f2 账户；i4 使用 a2-s.i4.cn 与 a775 账户。手动导入的 c1f2/a775 IPA 会自动转换到当前目标账户；其他账户加密的原始包需要填写源凭证。"))
         }

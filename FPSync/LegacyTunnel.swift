@@ -170,9 +170,12 @@ final class LegacyTunnel {
     /// Uploads and installs one IPA through classic AFC/installation_proxy.
     static func install(host: String, pairingData: Data, ipaURL: URL,
                         progress: ((Double) -> Void)? = nil,
+                        cancelToken: CancelToken? = nil,
                         log: @escaping (String) -> Void) throws {
         let h = try open(host: host, pairingData: pairingData, log: log)
+        cancelToken?.setAbortHandler { for fd in h.fds { shutdown(fd, SHUT_RDWR) } }
         defer {
+            cancelToken?.clearAbortHandler()
             afc_client_free(h.afc)
             installation_proxy_client_free(h.installationProxy)
             lockdownd_client_free(h.lockdownd)

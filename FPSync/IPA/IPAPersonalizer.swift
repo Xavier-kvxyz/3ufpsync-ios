@@ -65,7 +65,7 @@ enum IPAPersonalizer {
                             outputURL: URL,
                             target: SINFProcessor.Target = .c1f2,
                             sourceCredentialHex: String? = nil,
-                            stripMetadata: Bool = true,
+                            stripMetadata: Bool = false,
                             log: @escaping (String) -> Void) throws -> IPAPersonalizeResult {
         log(String(format: L("打开 IPA：%@"), String(ipaURL.lastPathComponent)))
         let trimmedSource = sourceCredentialHex?.trimmingCharacters(in: .whitespacesAndNewlines)

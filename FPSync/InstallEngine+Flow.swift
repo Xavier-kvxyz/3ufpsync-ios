@@ -258,6 +258,7 @@ extension InstallEngine {
             defer { AfcIO.remove(client: afc, path: remotePath) }
 
             let writeHandle = try AfcIO.openWrite(client: afc, path: remotePath)
+            log("AFC 上传文件打开成功")
             var closed = false
             defer { if !closed { AfcIO.close(handle: writeHandle) } }
             let fileHandle = try FileHandle(forReadingFrom: ipaToInstall)
@@ -268,7 +269,7 @@ extension InstallEngine {
             log(String(format: LD("开始上传：%d 字节 → %@"), Int(total), String(remotePath)))
             while true {
                 try checkCancelled()
-                let chunk = try fileHandle.read(upToCount: 16 * 1024) ?? Data()
+                let chunk = try fileHandle.read(upToCount: 64 * 1024) ?? Data()
                 if chunk.isEmpty { break }
                 try AfcIO.write(handle: writeHandle, data: chunk, checkCancelled: checkCancelled)
                 sent += chunk.count

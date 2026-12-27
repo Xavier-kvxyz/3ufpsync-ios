@@ -263,12 +263,14 @@ final class WirelessPairing: NSObject, ObservableObject, NetServiceDelegate {
     }
 
     private func updateActivity(pin: String, status: String) {
+        guard #available(iOS 16.2, *) else { return }
         guard let activity else { return }
         let state = PairingActivityAttributes.ContentState(pin: pin, status: status)
         Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
     }
 
     private func endActivity(status: String) {
+        guard #available(iOS 16.2, *) else { return }
         guard let activity else { return }
         self.activity = nil
         let state = PairingActivityAttributes.ContentState(pin: pin, status: status)

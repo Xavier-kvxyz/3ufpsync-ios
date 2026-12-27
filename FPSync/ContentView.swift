@@ -73,6 +73,23 @@ struct InstallView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
             }
             .background(InstallerBackground())
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if model.isInstalling && model.installError == nil {
+                    VStack(spacing: 0) {
+                        SecondaryActionButton(title: model.isCancelling ? L("正在取消…") : L("取消安装"),
+                                              systemImage: "stop.circle",
+                                              tint: Theme.danger) {
+                            model.cancelInstall()
+                        }
+                        .disabled(model.isCancelling)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: 640)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .background(.ultraThinMaterial)
+                }
+            }
             .navigationTitle(L("安装"))
             .navigationBarTitleDisplayMode(.large)
             .refreshable {
@@ -565,12 +582,7 @@ struct InstallView: View {
                         }
                     }
                 } else {
-                    SecondaryActionButton(title: model.isCancelling ? L("正在取消…") : L("取消安装"),
-                                          systemImage: "stop.circle",
-                                          tint: Theme.danger) {
-                        model.cancelInstall()
-                    }
-                    .disabled(model.isCancelling)
+                    EmptyView()
                 }
             }
         }

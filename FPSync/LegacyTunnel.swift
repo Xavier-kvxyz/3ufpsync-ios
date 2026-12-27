@@ -60,8 +60,8 @@ final class LegacyTunnel {
         return merged
     }
 
-    static func isReachable(host: String) -> Bool {
-        guard let fd = connectFD(host: host, port: 62078) else { return false }
+    static func isReachable(host: String, port: UInt16 = 62078) -> Bool {
+        guard let fd = connectFD(host: host, port: port) else { return false }
         close(fd)
         return true
     }

@@ -278,11 +278,11 @@ extension InstallEngine {
             let staleStaging = stagingEntries.filter {
                 $0 == "fpsync-staging.ipa" || ($0.hasPrefix("fpsync-staging-") && $0.hasSuffix(".ipa"))
             }
-            log("发现旧 staging：\(staleStaging.count) 个")
+            log(String(format: LD("发现旧 staging：%d 个"), staleStaging.count))
             var stagingCleanupFailed: [String] = []
             for name in staleStaging {
                 let removed = AfcIO.remove(client: afc, path: stagingDir + "/" + name)
-                log("清理 staging \(name)：\(removed ? "成功" : "失败")")
+                log(String(format: LD("清理 staging %@：%@"), name, removed ? LD("成功") : LD("失败")))
                 if !removed { stagingCleanupFailed.append(name) }
             }
             if !stagingCleanupFailed.isEmpty {
@@ -301,7 +301,7 @@ extension InstallEngine {
             }
 
             let writeHandle = try AfcIO.openWrite(client: afc, path: remotePath)
-            log("AFC 上传文件打开成功")
+            log(LD("AFC 上传文件打开成功"))
             var closed = false
             defer { if !closed { AfcIO.close(handle: writeHandle) } }
             let fileHandle = try FileHandle(forReadingFrom: ipaToInstall)
@@ -327,10 +327,10 @@ extension InstallEngine {
                     log(String(format: L("已上传 %d MB / %d MB"), Int(mb), Int(max(1, total / (1024 * 1024)))))
                 }
             }
-            log(String(format: "上传数据发送完成：%d 字节，准备关闭文件", Int(sent)))
+            log(String(format: LD("上传数据发送完成：%d 字节，准备关闭文件"), Int(sent)))
             AfcIO.close(handle: writeHandle)
             closed = true
-            log("上传文件关闭完成")
+            log(LD("上传文件关闭完成"))
             log(String(format: L("上传完成：%d 字节 → %@"), Int(sent), String(remotePath)))
             onEvent(.progress(1.0))
             try checkCancelled()
@@ -456,13 +456,13 @@ extension InstallEngine {
         log(String(format: L("step3 通过：afsync.rs=%d 字节，afsync.rs.sig=%d 字节"), Int(step3.rs.count), Int(step3.rsSig.count)))
         progress(0.8)
 
-        log("开始写入 /AirFair/sync/afsync.rs（\(step3.rs.count) 字节）")
+        log(String(format: LD("开始写入 /AirFair/sync/afsync.rs（%d 字节）"), step3.rs.count))
         try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs", data: step3.rs, log: log)
-        log("afsync.rs 写入完成")
-        log("开始写入 /AirFair/sync/afsync.rs.sig（\(step3.rsSig.count) 字节）")
+        log(LD("afsync.rs 写入完成"))
+        log(String(format: LD("开始写入 /AirFair/sync/afsync.rs.sig（%d 字节）"), step3.rsSig.count))
         try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig, log: log)
-        log("afsync.rs.sig 写入完成")
-        log("准备发送 FinishedSyncingMetadata")
+        log(LD("afsync.rs.sig 写入完成"))
+        log(LD("准备发送 FinishedSyncingMetadata"))
 
         switch AtcHandshake.finishSync(connection: atcConnection, cancelToken: cancelToken, log: log) {
         case .success:
@@ -550,7 +550,7 @@ extension InstallEngine {
         for name in candidateNames {
             if let found = silentRSDServicePort(handshake: handshake, name: name) {
                 port = found
-                log("RSD \(name) port=\(found)")
+                log(String(format: LD("RSD %@ port=%d"), name, Int(found)))
                 break
             }
         }
@@ -656,7 +656,7 @@ extension InstallEngine {
                 }
                 throw error
             }
-            log("installd ← \(reply)")
+            log(String(format: LD("installd ← %@"), reply))
             if let description = reply["ErrorDescription"] as? String {
                 throw InstallFailure(message: String(format: L("安装失败：%@"), String(description)))
             }
@@ -786,7 +786,7 @@ extension InstallEngine {
         }
         guard let info else { return nil }
         defer { rsd_free_service(info) }
-        log("RSD \(name) port=\(info.pointee.port) usesRemoteXPC=\(info.pointee.uses_remote_xpc)")
+        log(String(format: LD("RSD %@ port=%d usesRemoteXPC=%@"), name, Int(info.pointee.port), String(describing: info.pointee.uses_remote_xpc)))
         return info.pointee.port
     }
 

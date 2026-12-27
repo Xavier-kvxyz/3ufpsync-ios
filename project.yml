@@ -1,4 +1,4 @@
-# XcodeGen manifest â FPSync.xcodeproj is generated from this file in CI.
+# XcodeGen manifest — FPSync.xcodeproj is generated from this file in CI.
 name: FPSync
 options:
   bundleIdPrefix: com.sociart

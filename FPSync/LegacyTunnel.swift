@@ -88,10 +88,11 @@ final class LegacyTunnel {
         var lockdowndForCleanup: OpaquePointer?
         var opened = false
         defer {
-            guard !opened else { return }
-            if let lockdowndForCleanup { lockdownd_client_free(lockdowndForCleanup) }
-            for device in devices { idevice_free(device) }
-            for fd in fds { close(fd) }
+            if !opened {
+                if let lockdowndForCleanup { lockdownd_client_free(lockdowndForCleanup) }
+                for device in devices { idevice_free(device) }
+                for fd in fds { close(fd) }
+            }
         }
         func makeDevice(_ fd: Int32, label: String) throws -> OpaquePointer {
             var device: OpaquePointer?

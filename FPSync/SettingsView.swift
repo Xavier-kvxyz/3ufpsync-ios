@@ -113,7 +113,9 @@ struct SettingsView: View {
         Section {
             Picker(L("语言"), selection: $appLanguage) {
                 ForEach(L10n.supported, id: \.code) { item in
-                    Text(item.code == "system" ? L("跟随系统") : item.name).tag(item.code)
+                    Text(item.code == "system" ? L("跟随系统") : item.name)
+                        .frame(minWidth: 88, alignment: .trailing)
+                        .tag(item.code)
                 }
             }
             .pickerStyle(.menu)
@@ -160,8 +162,8 @@ struct SettingsView: View {
     private var authProviderSection: some View {
         Section {
             Picker(LD("授权服务"), selection: $authProvider) {
-                Text("3uTools").tag("threeu")
-                Text("i4").tag("i4")
+                Text("3uTools").frame(minWidth: 76, alignment: .trailing).tag("threeu")
+                Text("i4").frame(minWidth: 76, alignment: .trailing).tag("i4")
             }
             .pickerStyle(.menu)
             .onChange(of: authProvider) { _ in

@@ -5,6 +5,7 @@ struct SettingsView: View {
     @ObservedObject var model: InstallViewModel
     @Binding var selectedTab: AppTab
     @AppStorage("appLanguage") private var appLanguage = "system"
+    @AppStorage("authProvider") private var authProvider = "threeu"
     @State private var sourceCredential = ""
     @State private var showPairingImporter = false
     @State private var showClearConfirmation = false
@@ -15,12 +16,13 @@ struct SettingsView: View {
                 aboutSection
                 languageSection
                 credentialSection
+                authProviderSection
                 pairingSection
                 authorizationSection
                 loopbackSection
                 logSection
             }
-            .navigationTitle(L("设置"))
+            .navigationTitle(L("è®¾ç½®"))
             .navigationBarTitleDisplayMode(.large)
             .sheet(isPresented: $showPairingImporter) {
                 DocumentPickerView(types: [.propertyList, .xml, .data],
@@ -32,22 +34,22 @@ struct SettingsView: View {
                                    },
                                    onCancel: { showPairingImporter = false })
             }
-            .alert(L("导入失败"), isPresented: importErrorBinding) {
-                Button(L("好"), role: .cancel) { model.importError = nil }
+            .alert(L("å¯¼å¥å¤±è´¥"), isPresented: importErrorBinding) {
+                Button(L("å¥½"), role: .cancel) { model.importError = nil }
             } message: {
                 Text(model.importError ?? "")
             }
-            .alert(L("清除配对记录？"), isPresented: $showClearConfirmation) {
-                Button(L("清除配对记录"), role: .destructive) {
+            .alert(L("æ¸é¤éå¯¹è®°å½ï¼"), isPresented: $showClearConfirmation) {
+                Button(L("æ¸é¤éå¯¹è®°å½"), role: .destructive) {
                     model.wireless.reset()
                     model.clearPairing()
                 }
-                Button(L("取消"), role: .cancel) { }
+                Button(L("åæ¶"), role: .cancel) { }
             } message: {
-                Text(L("清除后需要重新配对才能安装应用。"))
+                Text(L("æ¸é¤åéè¦éæ°éå¯¹æè½å®è£åºç¨ã"))
             }
             .task { sourceCredential = CredentialStore.load() }
-            .onChange(of: sourceCredential) { _, newValue in
+            .onChange(of: sourceCredential) { newValue in
                 let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
                 if trimmed.isEmpty {
                     CredentialStore.delete()
@@ -62,7 +64,7 @@ struct SettingsView: View {
 
     private var authorizationSection: some View {
         Section {
-            LabeledContent(L("授权状态")) {
+            LabeledContent(L("ææç¶æ")) {
                 HStack(spacing: 6) {
                     if model.isReauthorizing {
                         ProgressView()
@@ -80,7 +82,7 @@ struct SettingsView: View {
                     .font(.rowCaption)
                     .foregroundStyle(.secondary)
             }
-            Text(LD("自动检测设备授权：已授权会直接跳过在线认证；更换配对文件、卸载或重装 App 不会清除授权状态和首次授权时间。"))
+            Text(LD("èªå¨æ£æµè®¾å¤ææï¼å·²ææä¼ç´æ¥è·³è¿å¨çº¿è®¤è¯ï¼æ´æ¢éå¯¹æä»¶ãå¸è½½æéè£ App ä¸ä¼æ¸é¤ææç¶æåé¦æ¬¡æææ¶é´ã"))
                 .font(.rowCaption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -90,18 +92,18 @@ struct SettingsView: View {
             } label: {
                 settingsRow(symbol: "checkmark.shield",
                             tint: Theme.accent,
-                            title: L("重新授权"),
+                            title: L("éæ°ææ"),
                             subtitle: model.isInstalling
-                                ? L("当前有任务进行中")
-                                : L("重新写入 3u / FairPlay 设备授权（不安装应用）"))
+                                ? L("å½åæä»»å¡è¿è¡ä¸­")
+                                : L("éæ°åå¥ 3u / FairPlay è®¾å¤ææï¼ä¸å®è£åºç¨ï¼"))
             }
             .buttonStyle(.plain)
             .disabled(model.isInstalling || !model.hasPairing)
-            .accessibilityHint(L("重新执行 step2、ATC 同步和 step3，将设备授权写入 FairPlay keybag"))
+            .accessibilityHint(L("éæ°æ§è¡ step2ãATC åæ­¥å step3ï¼å°è®¾å¤ææåå¥ FairPlay keybag"))
         } header: {
-            Text(L("设备授权"))
+            Text(L("è®¾å¤ææ"))
         } footer: {
-            Text(L("正常安装时会自动完成授权。普通重启、系统更新、卸载重装 App 不会清除授权；抹掉设备、恢复出厂或恢复系统备份后，需要在这里重新授权一次。"))
+            Text(L("æ­£å¸¸å®è£æ¶ä¼èªå¨å®æææãæ®ééå¯ãç³»ç»æ´æ°ãå¸è½½éè£ App ä¸ä¼æ¸é¤ææï¼æ¹æè®¾å¤ãæ¢å¤åºåææ¢å¤ç³»ç»å¤ä»½åï¼éè¦å¨è¿ééæ°ææä¸æ¬¡ã"))
         }
     }
 
@@ -109,16 +111,16 @@ struct SettingsView: View {
 
     private var languageSection: some View {
         Section {
-            Picker(L("语言"), selection: $appLanguage) {
+            Picker(L("è¯­è¨"), selection: $appLanguage) {
                 ForEach(L10n.supported, id: \.code) { item in
-                    Text(item.code == "system" ? L("跟随系统") : item.name).tag(item.code)
+                    Text(item.code == "system" ? L("è·éç³»ç»") : item.name).tag(item.code)
                 }
             }
             .pickerStyle(.menu)
         } header: {
-            Text(L("语言"))
+            Text(L("è¯­è¨"))
         } footer: {
-            Text(L("跟随系统会根据设备语言自动选择"))
+            Text(L("è·éç³»ç»ä¼æ ¹æ®è®¾å¤è¯­è¨èªå¨éæ©"))
         }
     }
 
@@ -126,8 +128,8 @@ struct SettingsView: View {
 
     private var credentialSection: some View {
         Section {
-            LabeledContent(L("源 FairPlay 凭证")) {
-                SecureField(L("32 位十六进制"), text: $sourceCredential)
+            LabeledContent(L("æº FairPlay å­è¯")) {
+                SecureField(L("32 ä½åå­è¿å¶"), text: $sourceCredential)
                     .keyboardType(.asciiCapable)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -135,15 +137,15 @@ struct SettingsView: View {
                     .font(.technical)
             }
             if !sourceCredentialIsValid {
-                Label(L("凭证需为 32 位十六进制。"), systemImage: "exclamationmark.triangle.fill")
+                Label(L("å­è¯éä¸º 32 ä½åå­è¿å¶ã"), systemImage: "exclamationmark.triangle.fill")
                     .font(.rowCaption)
                     .foregroundStyle(Theme.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text(L("源凭证"))
+            Text(L("æºå­è¯"))
         } footer: {
-            Text(L("可选。仅用于解开非 c1f2 加密的 SINF；留空时只尝试 c1f2。仅保存在本机。"))
+            Text(L("å¯éãä»ç¨äºè§£å¼é c1f2 å å¯ç SINFï¼çç©ºæ¶åªå°è¯ c1f2ãä»ä¿å­å¨æ¬æºã"))
         }
     }
 
@@ -151,6 +153,25 @@ struct SettingsView: View {
         let value = sourceCredential.trimmingCharacters(in: .whitespacesAndNewlines)
         if value.isEmpty { return true }
         return value.count == 32 && value.allSatisfy { $0.isHexDigit }
+    }
+
+    // MARK: - Authorization service
+
+    private var authProviderSection: some View {
+        Section {
+            Picker(LD("æææå¡"), selection: $authProvider) {
+                Text(LD("3uToolsï¼c1f2 åï¼")).tag("threeu")
+                Text(LD("i4ï¼a775 åï¼")).tag("i4")
+            }
+            .pickerStyle(.menu)
+            .onChange(of: authProvider) { _ in
+                model.reloadAuthorization()
+            }
+        } header: {
+            Text(LD("æææå¡"))
+        } footer: {
+            Text(LD("3uTools ä½¿ç¨ a2-s.3u.com ä¸ c1f2 è´¦æ·ï¼i4 ä½¿ç¨ a2-s.i4.cn ä¸ a775 è´¦æ·ãæå¨å¯¼å¥ç c1f2/a775 IPA ä¼èªå¨è½¬æ¢å°å½åç®æ è´¦æ·ï¼å¶ä»è´¦æ·å å¯çåå§åéè¦å¡«åæºå­è¯ã"))
+        }
     }
 
     // MARK: - Pairing
@@ -164,42 +185,42 @@ struct SettingsView: View {
             } label: {
                 settingsRow(symbol: "doc.badge.plus",
                             tint: Theme.accent,
-                            title: L("导入配对文件"),
+                            title: L("å¯¼å¥éå¯¹æä»¶"),
                             subtitle: pairingImportSubtitle)
             }
             .buttonStyle(.plain)
             .disabled(model.isInstalling)
-            .accessibilityHint(L("从“文件”App 选择远程配对或传统配对文件"))
+            .accessibilityHint(L("ä»âæä»¶âApp éæ©è¿ç¨éå¯¹æä¼ ç»éå¯¹æä»¶"))
 
             if model.hasPairing {
-                LabeledContent(L("配对类型")) {
-                    Text(model.pairingKind?.displayName ?? L("已配对"))
+                LabeledContent(L("éå¯¹ç±»å")) {
+                    Text(model.pairingKind?.displayName ?? L("å·²éå¯¹"))
                         .foregroundStyle(.primary)
                 }
-                LabeledContent(L("配对来源")) {
-                    Text(model.pairingName ?? L("配对记录"))
+                LabeledContent(L("éå¯¹æ¥æº")) {
+                    Text(model.pairingName ?? L("éå¯¹è®°å½"))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.trailing)
                 }
                 Button(role: .destructive) {
                     showClearConfirmation = true
                 } label: {
-                    Label(L("清除配对记录"), systemImage: "trash")
+                    Label(L("æ¸é¤éå¯¹è®°å½"), systemImage: "trash")
                         .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
                 .disabled(model.isInstalling)
             } else {
-                LabeledContent(L("当前配对")) {
-                    Text(L("未配对"))
+                LabeledContent(L("å½åéå¯¹")) {
+                    Text(L("æªéå¯¹"))
                         .foregroundStyle(.secondary)
                 }
             }
         } header: {
-            Text(L("配对"))
+            Text(L("éå¯¹"))
         } footer: {
-            Text(L("配对记录只保存在本机并排除在备份之外。无线配对仅支持 iOS 27 系统。"))
+            Text(L("éå¯¹è®°å½åªä¿å­å¨æ¬æºå¹¶æé¤å¨å¤ä»½ä¹å¤ãæ çº¿éå¯¹ä»æ¯æ iOS 27 ç³»ç»ã"))
         }
     }
 
@@ -208,8 +229,8 @@ struct SettingsView: View {
         if !WirelessPairing.isSupported {
             settingsRow(symbol: "wifi.slash",
                         tint: Color.secondary,
-                        title: L("无线配对不可用"),
-                        subtitle: String(format: L("无线配对只支持 iOS 27 系统，当前系统是 %@，请改用导入配对文件"), WirelessPairing.systemVersionText))
+                        title: L("æ çº¿éå¯¹ä¸å¯ç¨"),
+                        subtitle: String(format: L("æ çº¿éå¯¹åªæ¯æ iOS 27 ç³»ç»ï¼å½åç³»ç»æ¯ %@ï¼è¯·æ¹ç¨å¯¼å¥éå¯¹æä»¶"), WirelessPairing.systemVersionText))
         } else if model.wireless.isRunning {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 12) {
@@ -217,9 +238,9 @@ struct SettingsView: View {
                         .frame(width: 29, height: 29)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("正在等待设备连接"))
+                        Text(L("æ­£å¨ç­å¾è®¾å¤è¿æ¥"))
                             .font(.rowTitleMedium)
-                        Text(String(format: L("打开 设置 → 隐私与安全性 → 开发者模式，点「%@」配对；配对码也会显示在灵动岛。"), WirelessPairing.displayName))
+                        Text(String(format: L("æå¼ è®¾ç½® â éç§ä¸å®å¨æ§ â å¼åèæ¨¡å¼ï¼ç¹ã%@ãéå¯¹ï¼éå¯¹ç ä¹ä¼æ¾ç¤ºå¨çµå¨å²ã"), WirelessPairing.displayName))
                             .font(.rowCaption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -227,7 +248,7 @@ struct SettingsView: View {
                 }
                 if let pin = model.wireless.pin {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(L("配对码"))
+                        Text(L("éå¯¹ç "))
                             .font(.rowCaption)
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 8)
@@ -240,12 +261,12 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.field, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(String(format: L("配对码 %@"), pin.map { String($0) }.joined(separator: " ")))
+                    .accessibilityLabel(String(format: L("éå¯¹ç  %@"), pin.map { String($0) }.joined(separator: " ")))
                 }
                 Button(role: .destructive) {
                     model.wireless.cancel()
                 } label: {
-                    Label(L("取消配对"), systemImage: "xmark.circle")
+                    Label(L("åæ¶éå¯¹"), systemImage: "xmark.circle")
                         .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
@@ -258,29 +279,29 @@ struct SettingsView: View {
             } label: {
                 settingsRow(symbol: "wifi",
                             tint: Theme.accent,
-                            title: model.hasPairing ? L("重新无线配对") : L("开始无线配对"),
+                            title: model.hasPairing ? L("éæ°æ çº¿éå¯¹") : L("å¼å§æ çº¿éå¯¹"),
                             subtitle: wirelessSubtitle)
             }
             .buttonStyle(.plain)
             .disabled(model.isInstalling)
-            .accessibilityHint(L("发布本机配对服务，然后在系统设置的开发者模式里确认配对"))
+            .accessibilityHint(L("åå¸æ¬æºéå¯¹æå¡ï¼ç¶åå¨ç³»ç»è®¾ç½®çå¼åèæ¨¡å¼éç¡®è®¤éå¯¹"))
         }
     }
 
     private var wirelessSubtitle: String {
         switch model.wireless.phase {
         case .paired:
-            return L("无线配对完成，配对记录已保存。")
+            return L("æ çº¿éå¯¹å®æï¼éå¯¹è®°å½å·²ä¿å­ã")
         case .failed(let message):
-            return String(format: L("上次失败：%@。点按重试。"), message)
+            return String(format: L("ä¸æ¬¡å¤±è´¥ï¼%@ãç¹æéè¯ã"), message)
         case .idle, .advertising:
-            return L("手机与本机配对，无需电脑或配对文件（iOS 27）。")
+            return L("ææºä¸æ¬æºéå¯¹ï¼æ éçµèæéå¯¹æä»¶ï¼iOS 27ï¼ã")
         }
     }
 
     private var pairingImportSubtitle: String {
         if model.hasPairing { return model.pairingDetail }
-        return L("从“文件”App 选择远程配对或传统配对文件")
+        return L("ä»âæä»¶âApp éæ©è¿ç¨éå¯¹æä¼ ç»éå¯¹æä»¶")
     }
 
     // MARK: - Loopback
@@ -288,12 +309,12 @@ struct SettingsView: View {
     private var loopbackSection: some View {
         Section {
             Toggle(isOn: model.loopback.enabledBinding) {
-                Label(L("内置回环"), systemImage: "dot.radiowaves.left.and.right")
+                Label(L("åç½®åç¯"), systemImage: "dot.radiowaves.left.and.right")
                     .font(.rowTitle)
             }
             .tint(Theme.accent)
             .disabled(!model.loopback.isAvailable || model.loopback.isBusy)
-            .accessibilityHint(L("开启后由 App 自带隧道把 10.7.0.1 反射到本机"))
+            .accessibilityHint(L("å¼å¯åç± App èªå¸¦é§éæ 10.7.0.1 åå°å°æ¬æº"))
 
             if let error = model.loopback.lastError {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -302,9 +323,9 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text(L("回环"))
+            Text(L("åç¯"))
         } footer: {
-            Text(L("内置回环需要安装包签名包含 Network Extension 权限（packet-tunnel-provider 与 allow-vpn）。如果当前签名没有这些权限，请关闭内置回环并改用 LocalDevVPN 等外部回环 App。"))
+            Text(L("åç½®åç¯éè¦å®è£åç­¾ååå« Network Extension æéï¼packet-tunnel-provider ä¸ allow-vpnï¼ãå¦æå½åç­¾åæ²¡æè¿äºæéï¼è¯·å³é­åç½®åç¯å¹¶æ¹ç¨ LocalDevVPN ç­å¤é¨åç¯ Appã"))
         }
     }
 
@@ -317,42 +338,42 @@ struct SettingsView: View {
             } label: {
                 settingsRow(symbol: "text.page",
                             tint: Theme.accent,
-                            title: L("安装日志"),
+                            title: L("å®è£æ¥å¿"),
                             subtitle: logSubtitle)
             }
         } header: {
-            Text(L("日志"))
+            Text(L("æ¥å¿"))
         } footer: {
-            Text(L("可查看完整日志、复制全文或导出 txt；导出内容包含 App 版本、系统版本、设备型号、配对方式与隧道配置。"))
+            Text(L("å¯æ¥çå®æ´æ¥å¿ãå¤å¶å¨ææå¯¼åº txtï¼å¯¼åºåå®¹åå« App çæ¬ãç³»ç»çæ¬ãè®¾å¤åå·ãéå¯¹æ¹å¼ä¸é§ééç½®ã"))
         }
     }
 
     private var logSubtitle: String {
-        model.logLines.isEmpty ? L("暂无日志") : String(format: L("%d 行 · 查看、复制或导出 txt"), model.logLines.count)
+        model.logLines.isEmpty ? L("ææ æ¥å¿") : String(format: L("%d è¡ Â· æ¥çãå¤å¶æå¯¼åº txt"), model.logLines.count)
     }
 
     private var aboutSection: some View {
         Section {
-            LabeledContent(L("应用")) {
+            LabeledContent(L("åºç¨")) {
                 Text(model.appDisplayName)
                     .foregroundStyle(.primary)
             }
-            LabeledContent(L("版本")) {
+            LabeledContent(L("çæ¬")) {
                 Text(model.appVersionText)
                     .font(.technical)
                     .foregroundStyle(.secondary)
             }
-            LabeledContent(L("系统要求")) {
-                Text(L("iOS 17 或更高版本"))
+            LabeledContent(L("ç³»ç»è¦æ±")) {
+                Text(LD("iOS 16.1 ææ´é«çæ¬"))
                     .foregroundStyle(.secondary)
             }
-            LabeledContent(L("作者")) {
+            LabeledContent(L("ä½è")) {
                 Text("soci-art")
                     .foregroundStyle(.secondary)
             }
             Link(destination: URL(string: "https://github.com/soci-art/3uFPSync-iOS")!) {
                 HStack(spacing: 6) {
-                    Text(L("项目仓库"))
+                    Text(L("é¡¹ç®ä»åº"))
                         .foregroundStyle(.primary)
                     Spacer(minLength: 8)
                     Text("soci-art/3uFPSync-iOS")
@@ -363,10 +384,10 @@ struct SettingsView: View {
                 }
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel(L("项目仓库 soci-art/3uFPSync-iOS，点击打开 GitHub"))
+            .accessibilityLabel(L("é¡¹ç®ä»åº soci-art/3uFPSync-iOSï¼ç¹å»æå¼ GitHub"))
             Link(destination: URL(string: "https://github.com/khanhduytran0/3uFPSync")!) {
                 HStack(spacing: 6) {
-                    Text(L("上游项目"))
+                    Text(L("ä¸æ¸¸é¡¹ç®"))
                         .foregroundStyle(.primary)
                     Spacer(minLength: 8)
                     Text("khanhduytran0/3uFPSync")
@@ -377,11 +398,11 @@ struct SettingsView: View {
                 }
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel(L("上游项目 khanhduytran0/3uFPSync，点击打开 GitHub"))
+            .accessibilityLabel(L("ä¸æ¸¸é¡¹ç® khanhduytran0/3uFPSyncï¼ç¹å»æå¼ GitHub"))
         } header: {
-            Text(L("关于"))
+            Text(L("å³äº"))
         } footer: {
-            Text(L("3uFPSync-iOS 是设备端应用安装器，配对记录与安装日志只保存在本机。"))
+            Text(L("3uFPSync-iOS æ¯è®¾å¤ç«¯åºç¨å®è£å¨ï¼éå¯¹è®°å½ä¸å®è£æ¥å¿åªä¿å­å¨æ¬æºã"))
         }
     }
 
@@ -424,9 +445,18 @@ struct LogView: View {
     var body: some View {
         Group {
             if model.logLines.isEmpty {
-                ContentUnavailableView(L("暂无日志"),
-                                       systemImage: "text.page",
-                                       description: Text(L("开始一次安装后，这里会显示完整过程。")))
+                VStack(spacing: 10) {
+                    Image(systemName: "text.page")
+                        .font(.largeTitle)
+                        .foregroundStyle(.secondary)
+                    Text(L("ææ æ¥å¿"))
+                        .font(.headline)
+                    Text(L("å¼å§ä¸æ¬¡å®è£åï¼è¿éä¼æ¾ç¤ºå®æ´è¿ç¨ã"))
+                        .font(.rowCaption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -438,7 +468,7 @@ struct LogView: View {
                             .padding(16)
                             .id("log-end")
                     }
-                    .onChange(of: model.logLines.count) { _, _ in
+                    .onChange(of: model.logLines.count) { _ in
                         if reduceMotion {
                             proxy.scrollTo("log-end", anchor: .bottom)
                         } else {
@@ -451,7 +481,7 @@ struct LogView: View {
             }
         }
         .background(InstallerBackground())
-        .navigationTitle(L("安装日志"))
+        .navigationTitle(L("å®è£æ¥å¿"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -464,25 +494,24 @@ struct LogView: View {
                         showCopiedTip = false
                     }
                 } label: {
-                    Label(showCopiedTip ? L("已复制") : L("复制"),
+                    Label(showCopiedTip ? L("å·²å¤å¶") : L("å¤å¶"),
                           systemImage: showCopiedTip ? "checkmark" : "doc.on.doc")
                 }
                 .disabled(model.logLines.isEmpty)
-                .accessibilityLabel(showCopiedTip ? L("已复制日志") : L("复制日志"))
+                .accessibilityLabel(showCopiedTip ? L("å·²å¤å¶æ¥å¿") : L("å¤å¶æ¥å¿"))
 
                 if let exportURL {
                     ShareLink(item: exportURL) {
-                        Label(L("导出"), systemImage: "square.and.arrow.up")
+                        Label(L("å¯¼åº"), systemImage: "square.and.arrow.up")
                     }
                     .disabled(model.logLines.isEmpty)
-                    .accessibilityLabel(L("导出日志"))
+                    .accessibilityLabel(L("å¯¼åºæ¥å¿"))
                 }
             }
         }
         .onAppear { exportURL = model.exportLogFileURL() }
-        .onChange(of: model.logLines.count) { _, _ in
+        .onChange(of: model.logLines.count) { _ in
             exportURL = model.exportLogFileURL()
         }
-        .sensoryFeedback(.selection, trigger: copiedCount)
     }
 }

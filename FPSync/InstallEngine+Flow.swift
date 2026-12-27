@@ -57,6 +57,19 @@ extension InstallEngine {
             }
             log(String(format: LD("配对文件：类型=%@ hasLockdown=%@ hasRPPairing=%@ bytes=%d"), String(configuration.pairingKind.displayName), String(describing: configuration.pairingKind.hasLockdown), String(describing: configuration.pairingKind.hasRPPairing), Int(configuration.pairingData.count)))
 
+            // iOS 15/16: classic lockdown over any loopback provider (built-in,
+            // LocalDevVPN, reflector). Requires a classic/composite pairing file
+            // and an already-authorized device keybag.
+            if configuration.pairingKind.hasLockdown,
+               configuration.skipAuthorization,
+               source != .reauthorize,
+               LegacyTunnel.isReachable(host: configuration.peerIP) {
+                try runLegacyLoopbackInstall(configuration: configuration, source: source,
+                                             cancelToken: cancelToken, onEvent: onEvent,
+                                             appName: &appName, bundleID: &bundleID)
+                return
+            }
+
             var adapter: OpaquePointer? = nil
             var handshake: OpaquePointer? = nil
             var directHeartbeat: DirectHeartbeat? = nil
@@ -460,6 +473,55 @@ extension InstallEngine {
         onEvent(.authorized(udid: udid))
         idevice_stream_free(atcStream)
         atcStreamRaw = nil
+    }
+
+    private static func runLegacyLoopbackInstall(configuration: Configuration,
+                                                  source: InstallSource,
+                                                  cancelToken: CancelToken,
+                                                  onEvent: @escaping (InstallEvent) -> Void,
+                                                  appName: inout String,
+                                                  bundleID: inout String?) throws {
+        let log: (String) -> Void = { onEvent(.log($0)) }
+        let workDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("3uFPSync-legacy-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: workDir) }
+        onEvent(.stage(.repackage, L("正在准备 IPA…")))
+        let ipaToInstall: URL
+        switch source {
+        case .localDevVPN:
+            guard let bundled = Bundle.main.url(forResource: configuration.authProvider.bundledLocalDevVPNResource,
+                                                withExtension: "ipa") else {
+                throw InstallFailure(message: L("内置 LocalDevVPN IPA 缺失"))
+            }
+            ipaToInstall = bundled
+            appName = "LocalDevVPN"
+            bundleID = "com.jkcoxson.LocalDevVPN"
+        case .ipaFile(let url):
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let inputCopy = workDir.appendingPathComponent("input.ipa")
+            try FileManager.default.copyItem(at: url, to: inputCopy)
+            let output = workDir.appendingPathComponent("personalized.ipa")
+            let result = try IPAPersonalizer.personalize(ipaURL: inputCopy, outputURL: output,
+                                                         target: configuration.authProvider.personalizeTarget,
+                                                         sourceCredentialHex: configuration.sourceCredentialHex,
+                                                         stripMetadata: false, log: log)
+            ipaToInstall = output
+            appName = result.displayName ?? source.displayName
+            bundleID = result.bundleIdentifier
+        case .reauthorize:
+            throw InstallFailure(message: L("重新授权流程不应进入 IPA 处理阶段"))
+        }
+        if cancelToken.isCancelled { throw InstallFailure(message: L("已取消")) }
+        onEvent(.stage(.upload, L("正在上传安装包…")))
+        try LegacyTunnel.install(host: configuration.peerIP,
+                                 pairingData: configuration.pairingData,
+                                 ipaURL: ipaToInstall, log: log)
+        onEvent(.stage(.install, L("正在安装应用…")))
+        onEvent(.progress(1.0))
+        onEvent(.finished(InstallReport(appName: appName, bundleIdentifier: bundleID,
+                                        installed: true, message: L("安装完成"))))
     }
 
     private static func isKeybagMismatch(_ message: String) -> Bool {

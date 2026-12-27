@@ -241,6 +241,10 @@ final class WirelessPairing: NSObject, ObservableObject, NetServiceDelegate {
     // MARK: - Live Activity (PIN on the Dynamic Island)
 
     private func startActivity() {
+        guard #available(iOS 16.2, *) else {
+            log?("wireless pair: Live Activities require iOS 16.2+, PIN shows in app only")
+            return
+        }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             log?("wireless pair: Live Activities disabled, PIN shows in app only")
             return

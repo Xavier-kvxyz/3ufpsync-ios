@@ -1,0 +1,117 @@
+import Darwin
+import Foundation
+import IDevice
+
+/// iOS 15/16 loopback path: classic lockdownd over 10.7.0.1:62078, then
+/// classic AFC and installation_proxy services (no CoreDeviceProxy/RSD).
+final class LegacyTunnel {
+    struct Handles {
+        let lockdownd: OpaquePointer
+        let afc: OpaquePointer
+        let installationProxy: OpaquePointer
+        let devices: [OpaquePointer]
+        let fds: [Int32]
+    }
+
+    private static func take(_ err: UnsafeMutablePointer<IdeviceFfiError>?,
+                             _ what: String) -> Error? {
+        guard let err else { return nil }
+        let detail = "code=\(err.pointee.code) " + (err.pointee.message.map { String(cString: $0) } ?? "")
+        idevice_error_free(err)
+        return NSError(domain: "LegacyTunnel", code: 1,
+                       userInfo: [NSLocalizedDescriptionKey: "\(what)：\(detail)"])
+    }
+
+    private static func connectFD(host: String, port: UInt16) -> Int32? {
+        var hints = addrinfo(ai_flags: 0, ai_family: AF_INET, ai_socktype: SOCK_STREAM,
+                             ai_protocol: 0, ai_addrlen: 0, ai_addr: nil,
+                             ai_canonname: nil, ai_next: nil)
+        var result: UnsafeMutablePointer<addrinfo>?
+        guard getaddrinfo(host, String(port), &hints, &result) == 0, let first = result else { return nil }
+        defer { freeaddrinfo(first) }
+        var current: UnsafeMutablePointer<addrinfo>? = first
+        while let info = current {
+            let fd = socket(info.pointee.ai_family, info.pointee.ai_socktype, info.pointee.ai_protocol)
+            if fd >= 0 {
+                var timeout = timeval(tv_sec: 3, tv_usec: 0)
+                setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+                setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+                if connect(fd, info.pointee.ai_addr, info.pointee.ai_addrlen) == 0 { return fd }
+                close(fd)
+            }
+            current = info.pointee.ai_next
+        }
+        return nil
+    }
+
+    static func open(host: String, pairingData: Data,
+                     log: @escaping (String) -> Void) throws -> Handles {
+        var pairRecord: OpaquePointer?
+        let parse = pairingData.withUnsafeBytes { buf in
+            idevice_pairing_file_from_bytes(buf.baseAddress?.assumingMemoryBound(to: UInt8.self),
+                                            UInt(pairingData.count), &pairRecord)
+        }
+        if let err = take(parse, "解析 classic 配对文件失败") { throw err }
+        guard let pairRecord else { throw NSError(domain: "LegacyTunnel", code: 2,
+                                                 userInfo: [NSLocalizedDescriptionKey: "配对文件为空"]) }
+        defer { idevice_pairing_file_free(pairRecord) }
+
+        guard let lockFD = connectFD(host: host, port: 62078) else {
+            throw NSError(domain: "LegacyTunnel", code: 3,
+                          userInfo: [NSLocalizedDescriptionKey: "无法连接 \(host):62078"])
+        }
+        var fds: [Int32] = [lockFD]
+        var devices: [OpaquePointer] = []
+        func makeDevice(_ fd: Int32, label: String) throws -> OpaquePointer {
+            var device: OpaquePointer?
+            var err: UnsafeMutablePointer<IdeviceFfiError>?
+            label.withCString { err = idevice_from_fd(fd, $0, &device) }
+            if let err = take(err, "idevice_from_fd 失败") { throw err }
+            guard let device else { throw NSError(domain: "LegacyTunnel", code: 4,
+                                                 userInfo: [NSLocalizedDescriptionKey: "idevice 句柄为空"]) }
+            devices.append(device)
+            return device
+        }
+
+        let lockDevice = try makeDevice(lockFD, label: "3uFPSync-legacy")
+        var lockdownd: OpaquePointer?
+        if let err = take(lockdownd_new(lockDevice, &lockdownd), "lockdownd_new 失败") { throw err }
+        guard let lockdownd else { throw NSError(domain: "LegacyTunnel", code: 5,
+                                                 userInfo: [NSLocalizedDescriptionKey: "lockdownd 句柄为空"]) }
+        if let err = take(lockdownd_start_session(lockdownd, pairRecord), "classic lockdown 会话失败") {
+            throw err
+        }
+
+        func startService(_ name: String) throws -> OpaquePointer {
+            var port: UInt16 = 0
+            var tls = false
+            var err: UnsafeMutablePointer<IdeviceFfiError>?
+            name.withCString { err = lockdownd_start_service(lockdownd, $0, &port, &tls) }
+            if let err = take(err, "启动 \(name) 失败") { throw err }
+            guard let fd = connectFD(host: host, port: port) else {
+                throw NSError(domain: "LegacyTunnel", code: 6,
+                              userInfo: [NSLocalizedDescriptionKey: "无法连接 \(name) 端口 \(port)"])
+            }
+            fds.append(fd)
+            let device = try makeDevice(fd, label: "3uFPSync-\(name)")
+            if tls, let err = take(idevice_start_session(device, pairRecord, false),
+                                    "\(name) TLS 会话失败") { throw err }
+            log("Legacy \(name) 端口=\(port) TLS=\(tls)")
+            return device
+        }
+
+        let afcDevice = try startService("com.apple.afc")
+        var afc: OpaquePointer?
+        if let err = take(afc_client_new(afcDevice, &afc), "AFC 创建失败") { throw err }
+        guard let afc else { throw NSError(domain: "LegacyTunnel", code: 7,
+                                           userInfo: [NSLocalizedDescriptionKey: "AFC 句柄为空"]) }
+
+        let proxyDevice = try startService("com.apple.mobile.installation_proxy")
+        var proxy: OpaquePointer?
+        if let err = take(installation_proxy_new(proxyDevice, &proxy), "installation_proxy 创建失败") { throw err }
+        guard let proxy else { throw NSError(domain: "LegacyTunnel", code: 8,
+                                             userInfo: [NSLocalizedDescriptionKey: "installation_proxy 句柄为空"]) }
+        return Handles(lockdownd: lockdownd, afc: afc, installationProxy: proxy,
+                       devices: devices, fds: fds)
+    }
+}

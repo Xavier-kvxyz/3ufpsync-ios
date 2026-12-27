@@ -125,15 +125,14 @@ enum IPAPersonalizer {
             log(L("IPA 中没有 SINF：拒绝安装未加密 / 已解密的 IPA"))
             throw IPAPersonalizerError.unencryptedIPA
         }
-        var drop: Set<Int> = []
         if stripMetadata {
             for index in archive.entries.indices
             where archive.entries[index].nameString.lowercased().hasSuffix("itunesmetadata.plist") {
-                drop.insert(index)
+                replacements[index] = Data()
                 log(String(format: LD("匿名化：移除 %@"), String(archive.entries[index].nameString)))
             }
         }
-        try ZipArchive.writeRewritten(archive: archive, replacements: replacements, drop: drop, outputURL: outputURL, log: log)
+        try ZipArchive.writeRewritten(archive: archive, replacements: replacements, drop: [], outputURL: outputURL, log: log)
         log(String(format: L("已输出：%@"), String(outputURL.path)))
 
         return IPAPersonalizeResult(

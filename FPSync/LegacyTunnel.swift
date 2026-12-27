@@ -85,6 +85,14 @@ final class LegacyTunnel {
         }
         var fds: [Int32] = [lockFD]
         var devices: [OpaquePointer] = []
+        var lockdowndForCleanup: OpaquePointer?
+        var opened = false
+        defer {
+            guard !opened else { return }
+            if let lockdowndForCleanup { lockdownd_client_free(lockdowndForCleanup) }
+            for device in devices { idevice_free(device) }
+            for fd in fds { close(fd) }
+        }
         func makeDevice(_ fd: Int32, label: String) throws -> OpaquePointer {
             var device: OpaquePointer?
             var err: UnsafeMutablePointer<IdeviceFfiError>?
@@ -101,6 +109,7 @@ final class LegacyTunnel {
         if let err = take(lockdownd_new(lockDevice, &lockdownd), "lockdownd_new 失败") { throw err }
         guard let lockdownd else { throw NSError(domain: "LegacyTunnel", code: 5,
                                                  userInfo: [NSLocalizedDescriptionKey: "lockdownd 句柄为空"]) }
+        lockdowndForCleanup = lockdownd
         if let err = take(lockdownd_start_session(lockdownd, pairRecord), "classic lockdown 会话失败") {
             throw err
         }
@@ -134,6 +143,7 @@ final class LegacyTunnel {
         if let err = take(installation_proxy_new(proxyDevice, &proxy), "installation_proxy 创建失败") { throw err }
         guard let proxy else { throw NSError(domain: "LegacyTunnel", code: 8,
                                              userInfo: [NSLocalizedDescriptionKey: "installation_proxy 句柄为空"]) }
+        opened = true
         return Handles(lockdownd: lockdownd, afc: afc, installationProxy: proxy,
                        devices: devices, fds: fds)
     }

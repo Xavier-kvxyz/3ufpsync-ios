@@ -131,6 +131,11 @@ enum SINFProcessor {
         static let builtins: [Target] = [c1f2, a775]
     }
 
+    // Backward-compatible names used by existing tests.
+    static let targetUser: [UInt8] = Target.c1f2.user
+    static let targetKey: [UInt8] = Target.c1f2.key
+    static let targetBuyer: String = Target.c1f2.buyer
+
     private struct Parsed {
         let rootChildren: [SINFAtom]
         let schiIndex: Int

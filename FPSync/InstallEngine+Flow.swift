@@ -518,7 +518,7 @@ extension InstallEngine {
         try LegacyTunnel.install(host: configuration.peerIP,
                                  pairingData: configuration.pairingData,
                                  ipaURL: ipaToInstall, log: log)
-        onEvent(.stage(.install, "正在安装应用…"))
+        onEvent(.stage(.install, LD("正在安装应用…")))
         onEvent(.progress(1.0))
         onEvent(.finished(InstallReport(appName: appName, bundleIdentifier: bundleID,
                                         installed: true, message: L("安装完成"))))

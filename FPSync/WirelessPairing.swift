@@ -72,7 +72,7 @@ final class WirelessPairing: NSObject, ObservableObject, NetServiceDelegate {
     /// the old thread finally returns.
     private var hostBusy = false
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
-    private var activity: Activity<PairingActivityAttributes>?
+    private var activity: AnyObject?
     /// Set from the main actor, polled by the accept loop.
     private let cancelFlag = CancelFlag()
 
@@ -264,14 +264,14 @@ final class WirelessPairing: NSObject, ObservableObject, NetServiceDelegate {
 
     private func updateActivity(pin: String, status: String) {
         guard #available(iOS 16.2, *) else { return }
-        guard let activity else { return }
+        guard let activity = activity as? Activity<PairingActivityAttributes> else { return }
         let state = PairingActivityAttributes.ContentState(pin: pin, status: status)
         Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
     }
 
     private func endActivity(status: String) {
         guard #available(iOS 16.2, *) else { return }
-        guard let activity else { return }
+        guard let activity = activity as? Activity<PairingActivityAttributes> else { return }
         self.activity = nil
         let state = PairingActivityAttributes.ContentState(pin: pin, status: status)
         Task {

@@ -11,7 +11,7 @@ struct SettingsView: View {
     @State private var showClearConfirmation = false
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 aboutSection
                 languageSection
@@ -64,7 +64,7 @@ struct SettingsView: View {
 
     private var authorizationSection: some View {
         Section {
-            LabeledContent(L("授权状态")) {
+            InfoRow(L("授权状态")) {
                 HStack(spacing: 6) {
                     if model.isReauthorizing {
                         ProgressView()
@@ -128,7 +128,7 @@ struct SettingsView: View {
 
     private var credentialSection: some View {
         Section {
-            LabeledContent(L("源 FairPlay 凭证")) {
+            InfoRow(L("源 FairPlay 凭证")) {
                 SecureField(L("32 位十六进制"), text: $sourceCredential)
                     .keyboardType(.asciiCapable)
                     .textInputAutocapitalization(.never)
@@ -193,11 +193,11 @@ struct SettingsView: View {
             .accessibilityHint(L("从“文件”App 选择远程配对或传统配对文件"))
 
             if model.hasPairing {
-                LabeledContent(L("配对类型")) {
+                InfoRow(L("配对类型")) {
                     Text(model.pairingKind?.displayName ?? L("已配对"))
                         .foregroundStyle(.primary)
                 }
-                LabeledContent(L("配对来源")) {
+                InfoRow(L("配对来源")) {
                     Text(model.pairingName ?? L("配对记录"))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.trailing)
@@ -212,7 +212,7 @@ struct SettingsView: View {
                 }
                 .disabled(model.isInstalling)
             } else {
-                LabeledContent(L("当前配对")) {
+                InfoRow(L("当前配对")) {
                     Text(L("未配对"))
                         .foregroundStyle(.secondary)
                 }
@@ -254,7 +254,6 @@ struct SettingsView: View {
                         Spacer(minLength: 8)
                         Text(pin)
                             .font(.pinCode)
-                            .contentTransition(.numericText())
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
@@ -354,20 +353,20 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section {
-            LabeledContent(L("应用")) {
+            InfoRow(L("应用")) {
                 Text(model.appDisplayName)
                     .foregroundStyle(.primary)
             }
-            LabeledContent(L("版本")) {
+            InfoRow(L("版本")) {
                 Text(model.appVersionText)
                     .font(.technical)
                     .foregroundStyle(.secondary)
             }
-            LabeledContent(L("系统要求")) {
-                Text(LD("iOS 16.1 或更高版本"))
+            InfoRow(L("系统要求")) {
+                Text(LD("iOS 15.0 或更高版本"))
                     .foregroundStyle(.secondary)
             }
-            LabeledContent(L("作者")) {
+            InfoRow(L("作者")) {
                 Text("soci-art")
                     .foregroundStyle(.secondary)
             }
@@ -441,6 +440,7 @@ struct LogView: View {
     @State private var copiedCount = 0
     @State private var showCopiedTip = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showShare = false
 
     var body: some View {
         Group {
@@ -501,7 +501,9 @@ struct LogView: View {
                 .accessibilityLabel(showCopiedTip ? L("已复制日志") : L("复制日志"))
 
                 if let exportURL {
-                    ShareLink(item: exportURL) {
+                    Button {
+                        showShare = true
+                    } label: {
                         Label(L("导出"), systemImage: "square.and.arrow.up")
                     }
                     .disabled(model.logLines.isEmpty)
@@ -512,6 +514,11 @@ struct LogView: View {
         .onAppear { exportURL = model.exportLogFileURL() }
         .onChange(of: model.logLines.count) { _ in
             exportURL = model.exportLogFileURL()
+        }
+        .sheet(isPresented: $showShare) {
+            if let exportURL {
+                ActivityView(items: [exportURL])
+            }
         }
     }
 }

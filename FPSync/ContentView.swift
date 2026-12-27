@@ -50,7 +50,7 @@ struct InstallView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     statusCard
@@ -139,17 +139,10 @@ struct InstallView: View {
                     Spacer(minLength: 0)
                 }
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        pairingChip
-                        directChip
-                        loopbackChip
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        pairingChip
-                        directChip
-                        loopbackChip
-                    }
+                VStack(alignment: .leading, spacing: 8) {
+                    pairingChip
+                    directChip
+                    loopbackChip
                 }
 
                 Text(model.directGuidance)

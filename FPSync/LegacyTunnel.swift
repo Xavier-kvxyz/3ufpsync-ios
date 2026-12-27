@@ -45,6 +45,21 @@ final class LegacyTunnel {
         return nil
     }
 
+    private static let classicKeys: Set<String> = [
+        "HostID", "SystemBUID", "HostCertificate", "HostPrivateKey",
+        "RootCertificate", "RootPrivateKey", "DeviceCertificate",
+        "EscrowBag", "WiFiMACAddress", "UDID"
+    ]
+
+    static func classicPairingData(from data: Data) -> Data {
+        guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
+              let dict = plist as? [String: Any] else { return data }
+        let filtered = dict.filter { classicKeys.contains($0.key) }
+        guard filtered.count == classicKeys.count,
+              let merged = try? PropertyListSerialization.data(fromPropertyList: filtered, format: .xml, options: 0) else { return data }
+        return merged
+    }
+
     static func isReachable(host: String) -> Bool {
         guard let fd = connectFD(host: host, port: 62078) else { return false }
         close(fd)
@@ -53,10 +68,11 @@ final class LegacyTunnel {
 
     static func open(host: String, pairingData: Data,
                      log: @escaping (String) -> Void) throws -> Handles {
+        let classicData = classicPairingData(from: pairingData)
         var pairRecord: OpaquePointer?
-        let parse = pairingData.withUnsafeBytes { buf in
+        let parse = classicData.withUnsafeBytes { buf in
             idevice_pairing_file_from_bytes(buf.baseAddress?.assumingMemoryBound(to: UInt8.self),
-                                            UInt(pairingData.count), &pairRecord)
+                                            UInt(classicData.count), &pairRecord)
         }
         if let err = take(parse, "解析 classic 配对文件失败") { throw err }
         guard let pairRecord else { throw NSError(domain: "LegacyTunnel", code: 2,

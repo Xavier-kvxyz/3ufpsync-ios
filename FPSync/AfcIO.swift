@@ -123,9 +123,12 @@ enum AfcIO {
         }
     }
 
-    static func remove(client: OpaquePointer, path: String) {
+    @discardableResult
+    static func remove(client: OpaquePointer, path: String) -> Bool {
         if let err = path.withCString({ afc_remove_path(client, $0) }) {
             idevice_error_free(err)
+            return false
         }
+        return true
     }
 }

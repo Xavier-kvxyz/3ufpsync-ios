@@ -255,12 +255,17 @@ extension InstallEngine {
 
             // MARK: - Upload
             stageEvent(.upload, L("正在上传安装包…"))
-            idevice_set_global_timeout(10)
             AfcIO.makeDirectory(client: afc, path: "/PublicStaging")
             // 固定文件名：先删掉上次异常退出可能留下的同名包，再上传。
-            let remotePath = "/PublicStaging/fpsync-staging.ipa"
-            AfcIO.remove(client: afc, path: remotePath)
-            defer { AfcIO.remove(client: afc, path: remotePath) }
+            let legacyStagingPath = "/PublicStaging/fpsync-staging.ipa"
+            let legacyCleaned = AfcIO.remove(client: afc, path: legacyStagingPath)
+            log("清理旧 staging：\(legacyCleaned ? "成功" : "失败或不存在")")
+            let remotePath = "/PublicStaging/fpsync-staging-\(UUID().uuidString.prefix(8)).ipa"
+            log("本次 staging：\(remotePath)")
+            defer {
+                let cleaned = AfcIO.remove(client: afc, path: remotePath)
+                log("清理本次 staging：\(cleaned ? "成功" : "失败")")
+            }
 
             let writeHandle = try AfcIO.openWrite(client: afc, path: remotePath)
             log("AFC 上传文件打开成功")
@@ -294,7 +299,6 @@ extension InstallEngine {
             closed = true
             log("上传文件关闭完成")
             log(String(format: L("上传完成：%d 字节 → %@"), Int(sent), String(remotePath)))
-            idevice_set_global_timeout(60)
             onEvent(.progress(1.0))
             try checkCancelled()
 

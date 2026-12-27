@@ -409,10 +409,10 @@ extension InstallEngine {
         progress(0.8)
 
         log("开始写入 /AirFair/sync/afsync.rs（\(step3.rs.count) 字节）")
-        try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs", data: step3.rs)
+        try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs", data: step3.rs, log: log)
         log("afsync.rs 写入完成")
         log("开始写入 /AirFair/sync/afsync.rs.sig（\(step3.rsSig.count) 字节）")
-        try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig)
+        try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig, log: log)
         log("afsync.rs.sig 写入完成")
         log("准备发送 FinishedSyncingMetadata")
 

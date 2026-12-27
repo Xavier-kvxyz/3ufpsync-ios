@@ -408,9 +408,13 @@ extension InstallEngine {
         log(String(format: L("step3 通过：afsync.rs=%d 字节，afsync.rs.sig=%d 字节"), Int(step3.rs.count), Int(step3.rsSig.count)))
         progress(0.8)
 
+        log("开始写入 /AirFair/sync/afsync.rs（\(step3.rs.count) 字节）")
         try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs", data: step3.rs)
+        log("afsync.rs 写入完成")
+        log("开始写入 /AirFair/sync/afsync.rs.sig（\(step3.rsSig.count) 字节）")
         try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig)
-        log(L("已写入 /AirFair/sync/afsync.rs 与 .sig"))
+        log("afsync.rs.sig 写入完成")
+        log("准备发送 FinishedSyncingMetadata")
 
         switch AtcHandshake.finishSync(connection: atcConnection, cancelToken: cancelToken, log: log) {
         case .success:

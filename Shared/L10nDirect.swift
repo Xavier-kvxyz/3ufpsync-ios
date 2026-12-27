@@ -4,6 +4,7 @@ import Foundation
 enum L10nDirect {
     private static let table: [String: [String: String]] = [
         "zh-Hant": [
+            "iOS 15.0 或更高版本": "iOS 15.0 或更高版本",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "目標憑證無法解開 priv，已用其它內建/來源憑證解密後重封裝",
             "已重新个性化 selector=%@ key=%@ name=%@，priv 自校验通过": "已重新個人化 selector=%@ key=%@ name=%@，priv 自校驗通過",
             "匿名化：移除 %@": "匿名化：移除 %@",
@@ -60,6 +61,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "開始上傳：%d 位元組 → %@",
         ],
         "en": [
+            "iOS 15.0 或更高版本": "iOS 15.0 or later",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "Target credential could not decrypt priv; decrypted with another built-in/source credential and re-wrapped",
             "已重新个性化 selector=%@ key=%@ name=%@，priv 自校验通过": "Re-personalized selector=%@ key=%@ name=%@; priv self-check passed",
             "匿名化：移除 %@": "Anonymization: removed %@",
@@ -116,6 +118,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "Upload started: %d bytes → %@",
         ],
         "ja": [
+            "iOS 15.0 或更高版本": "iOS 15.0 以降",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "ターゲット資格情報で priv を復号できず、別の内蔵/ソース資格情報で復号して再パッケージしました",
             "已重新个性化 selector=%@ key=%@ name=%@，priv 自校验通过": "再個人化済み selector=%@ key=%@ name=%@、priv 自己検証成功",
             "匿名化：移除 %@": "匿名化：%@ を削除",
@@ -172,6 +175,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "アップロード開始：%d バイト → %@",
         ],
         "ko": [
+            "iOS 15.0 或更高版本": "iOS 15.0 이상",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "대상 자격 증명으로 priv를 복호화하지 못해 다른 내장/소스 자격 증명으로 복호화 후 다시 패키징했습니다",
             "已重新个性化 selector=%@ key=%@ name=%@，priv 自校验通过": "재개인화됨 selector=%@ key=%@ name=%@, priv 자체 검증 통과",
             "匿名化：移除 %@": "익명화: %@ 제거",
@@ -228,6 +232,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "업로드 시작: %d바이트 → %@",
         ],
         "es": [
+            "iOS 15.0 或更高版本": "iOS 15.0 o posterior",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "La credencial de destino no pudo descifrar priv; se descifró con otra credencial integrada/fuente y se volvió a empaquetar",
             "已重新个性化 selector=%@ key=%@ name=%@，priv 自校验通过": "Reindividualizado selector=%@ key=%@ name=%@; autocomprobación de priv superada",
             "匿名化：移除 %@": "Anonimización: se eliminó %@",
@@ -284,6 +289,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "Subida iniciada: %d bytes → %@",
         ],
         "ar": [
+            "iOS 15.0 或更高版本": "iOS 15.0 أو أحدث",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "تعذّر فك priv ببيانات اعتماد الهدف؛ تم فكّه ببيانات اعتماد مدمجة/مصدر أخرى وإعادة تغليفه",
             "已重新个性化 selector=%@ key=%@ name=%@，priv 自校验通过": "أعيد تخصيص selector=%@ key=%@ name=%@؛ نجح فحص priv الذاتي",
             "匿名化：移除 %@": "إخفاء الهوية: تمت إزالة %@",

@@ -4,6 +4,9 @@ import Foundation
 enum L10nDirect {
     private static let table: [String: [String: String]] = [
         "zh-Hant": [
+            "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "IPA 同時包含 c1f2 與 a775 的 SINF，拒絕混合 selector 包",
+            "3uTools 首次授权": "3uTools 首次授權",
+            "i4 首次授权": "i4 首次授權",
             "清理旧 staging 失败：%@，请重启设备后重试": "清理舊 staging 失敗：%@，請重啟裝置後重試",
             "iOS 15.0 或更高版本": "iOS 15.0 或更高版本",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "目標憑證無法解開 priv，已用其它內建/來源憑證解密後重封裝",
@@ -62,6 +65,9 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "開始上傳：%d 位元組 → %@",
         ],
         "en": [
+            "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "IPA contains both c1f2 and a775 SINF records; mixed-selector packages are rejected.",
+            "3uTools 首次授权": "3uTools first authorized",
+            "i4 首次授权": "i4 first authorized",
             "清理旧 staging 失败：%@，请重启设备后重试": "Failed to clean old staging: %@. Please restart the device and try again.",
             "iOS 15.0 或更高版本": "iOS 15.0 or later",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "Target credential could not decrypt priv; decrypted with another built-in/source credential and re-wrapped",
@@ -120,6 +126,9 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "Upload started: %d bytes → %@",
         ],
         "ja": [
+            "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "IPA に c1f2 と a775 の SINF が混在しているため、混在 selector パッケージは拒否されます。",
+            "3uTools 首次授权": "3uTools 初回認証",
+            "i4 首次授权": "i4 初回認証",
             "清理旧 staging 失败：%@，请重启设备后重试": "古い staging の削除に失敗しました：%@。デバイスを再起動して再試行してください。",
             "iOS 15.0 或更高版本": "iOS 15.0 以降",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "ターゲット資格情報で priv を復号できず、別の内蔵/ソース資格情報で復号して再パッケージしました",
@@ -178,6 +187,9 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "アップロード開始：%d バイト → %@",
         ],
         "ko": [
+            "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "IPA에 c1f2와 a775 SINF가 모두 포함되어 있어 혼합 selector 패키지를 거부합니다.",
+            "3uTools 首次授权": "3uTools 최초 인증",
+            "i4 首次授权": "i4 최초 인증",
             "清理旧 staging 失败：%@，请重启设备后重试": "이전 staging 정리에 실패했습니다: %@. 기기를 재시작한 후 다시 시도하세요.",
             "iOS 15.0 或更高版本": "iOS 15.0 이상",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "대상 자격 증명으로 priv를 복호화하지 못해 다른 내장/소스 자격 증명으로 복호화 후 다시 패키징했습니다",
@@ -236,6 +248,9 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "업로드 시작: %d바이트 → %@",
         ],
         "es": [
+            "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "El IPA contiene SINF de c1f2 y a775; se rechazan los paquetes con selector mixto.",
+            "3uTools 首次授权": "Primera autorización de 3uTools",
+            "i4 首次授权": "Primera autorización de i4",
             "清理旧 staging 失败：%@，请重启设备后重试": "No se pudo limpiar el staging antiguo: %@. Reinicia el dispositivo e inténtalo de nuevo.",
             "iOS 15.0 或更高版本": "iOS 15.0 o posterior",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "La credencial de destino no pudo descifrar priv; se descifró con otra credencial integrada/fuente y se volvió a empaquetar",
@@ -294,6 +309,9 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "Subida iniciada: %d bytes → %@",
         ],
         "ar": [
+            "IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包": "يحتوي IPA على سجلات SINF من c1f2 وa775 معًا؛ يتم رفض الحزم ذات المحدد المختلط.",
+            "3uTools 首次授权": "أول تفويض لـ 3uTools",
+            "i4 首次授权": "أول تفويض لـ i4",
             "清理旧 staging 失败：%@，请重启设备后重试": "فشل تنظيف التخزين المؤقت القديم: %@. أعد تشغيل الجهاز وحاول مرة أخرى.",
             "iOS 15.0 或更高版本": "iOS 15.0 أو أحدث",
             "目标凭证无法解开 priv，已用其它内置/源凭证解密后重包": "تعذّر فك priv ببيانات اعتماد الهدف؛ تم فكّه ببيانات اعتماد مدمجة/مصدر أخرى وإعادة تغليفه",

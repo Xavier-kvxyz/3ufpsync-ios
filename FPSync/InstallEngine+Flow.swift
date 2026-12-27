@@ -525,7 +525,10 @@ extension InstallEngine {
             do {
                 try LegacyTunnel.install(host: configuration.peerIP,
                                          pairingData: configuration.pairingData,
-                                         ipaURL: ipaToInstall, log: log)
+                                         ipaURL: ipaToInstall,
+                                         progress: { onEvent(.progress($0)) },
+                                         cancelToken: cancelToken,
+                                         log: log)
                 legacyInstalled = true
                 break
             } catch {

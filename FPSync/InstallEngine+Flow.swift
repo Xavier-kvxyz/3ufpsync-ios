@@ -48,7 +48,7 @@ extension InstallEngine {
         }
 
         do {
-            idevice_set_global_timeout(120)
+            idevice_set_global_timeout(60)
             guard isValidIPv4(configuration.peerIP) else {
                 throw InstallFailure(message: String(format: L("对端地址不是 IPv4：%@"), String(configuration.peerIP)))
             }

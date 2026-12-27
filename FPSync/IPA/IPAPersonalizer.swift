@@ -63,7 +63,9 @@ enum IPAPersonalizer {
     /// 同步执行，调用方应在后台队列调用。
     static func personalize(ipaURL: URL,
                             outputURL: URL,
+                            target: SINFProcessor.Target = .c1f2,
                             sourceCredentialHex: String? = nil,
+                            stripMetadata: Bool = true,
                             log: @escaping (String) -> Void) throws -> IPAPersonalizeResult {
         log(String(format: L("打开 IPA：%@"), String(ipaURL.lastPathComponent)))
         let trimmedSource = sourceCredentialHex?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -103,7 +105,7 @@ enum IPAPersonalizer {
             let entry = archive.entries[index]
             let oldData = try archive.readEntryPayload(index: index, maxBytes: maxSINFBytes)
             let outcome = try SINFProcessor.process(sinfData: oldData,
-                                                       credentialHex: credentialHex,
+                                                       target: target,
                                                        sourceCredentialHex: sourceCredential) { message in
                 log("[\(entry.nameString)] \(message)")
             }
@@ -123,7 +125,15 @@ enum IPAPersonalizer {
             log(L("IPA 中没有 SINF：拒绝安装未加密 / 已解密的 IPA"))
             throw IPAPersonalizerError.unencryptedIPA
         }
-        try ZipArchive.writeRewritten(archive: archive, replacements: replacements, outputURL: outputURL, log: log)
+        var drop: Set<Int> = []
+        if stripMetadata {
+            for index in archive.entries.indices
+            where archive.entries[index].nameString.lowercased().hasSuffix("itunesmetadata.plist") {
+                drop.insert(index)
+                log(String(format: LD("匿名化：移除 %@"), String(archive.entries[index].nameString)))
+            }
+        }
+        try ZipArchive.writeRewritten(archive: archive, replacements: replacements, drop: drop, outputURL: outputURL, log: log)
         log(String(format: L("已输出：%@"), String(outputURL.path)))
 
         return IPAPersonalizeResult(

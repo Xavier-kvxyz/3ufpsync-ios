@@ -15,10 +15,10 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             InstallView(model: model, selectedTab: $selectedTab)
-                .tabItem { Label(L("å®è£"), systemImage: "arrow.down.app") }
+                .tabItem { Label(L("安装"), systemImage: "arrow.down.app") }
                 .tag(AppTab.install)
             SettingsView(model: model, selectedTab: $selectedTab)
-                .tabItem { Label(L("è®¾ç½®"), systemImage: "gearshape") }
+                .tabItem { Label(L("设置"), systemImage: "gearshape") }
                 .tag(AppTab.settings)
         }
         .tint(Theme.accent)
@@ -73,7 +73,7 @@ struct InstallView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
             }
             .background(InstallerBackground())
-            .navigationTitle(L("å®è£"))
+            .navigationTitle(L("安装"))
             .navigationBarTitleDisplayMode(.large)
             .refreshable {
                 model.loopback.refresh()
@@ -88,8 +88,8 @@ struct InstallView: View {
                                    },
                                    onCancel: { showIPAImporter = false })
             }
-            .alert(L("éæ© IPA å¤±è´¥"), isPresented: selectionErrorBinding) {
-                Button(L("å¥½"), role: .cancel) { model.selectionError = nil }
+            .alert(L("选择 IPA 失败"), isPresented: selectionErrorBinding) {
+                Button(L("好"), role: .cancel) { model.selectionError = nil }
             } message: {
                 Text(model.selectionError ?? "")
             }
@@ -132,7 +132,7 @@ struct InstallView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(model.appDisplayName)
                             .font(.appName)
-                        Text(L("è®¾å¤åºç¨å®è£å¨"))
+                        Text(L("设备应用安装器"))
                             .font(.cardBody)
                             .foregroundStyle(.secondary)
                     }
@@ -196,7 +196,7 @@ struct InstallView: View {
             IconTile(symbol: "dot.radiowaves.left.and.right",
                      tint: model.loopback.isOn ? Theme.accent : Color.secondary)
             VStack(alignment: .leading, spacing: 2) {
-                Text(L("åç½®åç¯"))
+                Text(L("内置回环"))
                     .font(.rowTitleMedium)
                 Text(loopbackGuidance)
                     .font(.rowCaption)
@@ -207,17 +207,17 @@ struct InstallView: View {
     }
 
     private var loopbackToggle: some View {
-        Toggle(L("åç½®åç¯"), isOn: model.loopback.enabledBinding)
+        Toggle(L("内置回环"), isOn: model.loopback.enabledBinding)
             .labelsHidden()
             .tint(Theme.accent)
             .disabled(!model.loopback.isAvailable || model.loopback.isBusy)
-            .accessibilityHint(L("å¼å¯åç± App èªå¸¦é§éæ 10.7.0.1 åå°å°æ¬æº"))
+            .accessibilityHint(L("开启后由 App 自带隧道把 10.7.0.1 反射到本机"))
     }
 
     private var pairingChip: some View {
         StatusChip(text: model.hasPairing
-                    ? String(format: L("å·²éå¯¹ Â· %@"), model.pairingKind?.displayName ?? "")
-                    : L("æªéå¯¹"),
+                    ? String(format: L("已配对 · %@"), model.pairingKind?.displayName ?? "")
+                    : L("未配对"),
                    symbol: model.hasPairing ? "key.fill" : "key",
                    tint: model.hasPairing ? Theme.accent : Color.secondary)
     }
@@ -238,25 +238,25 @@ struct InstallView: View {
 
     private var loopbackGuidance: String {
         if model.isDirectReady {
-            return LD("å VPN ç´è¿å·²å°±ç»ªï¼éå¸¸ä¸éè¦å¼å¯åç½®åç¯ï¼éè¦åç¯è·¯çº¿æ¶åæå¼ã")
+            return LD("免 VPN 直连已就绪，通常不需要开启内置回环；需要回环路线时再打开。")
         }
         let lb = model.loopback
         guard lb.isAvailable else {
-            return L("æ­¤æå»ºæ²¡æåç½®åç¯æ©å±ï¼è¯·ä½¿ç¨ LocalDevVPN ç­å¤é¨åç¯ã")
+            return L("此构建没有内置回环扩展，请使用 LocalDevVPN 等外部回环。")
         }
         if let error = lb.lastError { return error }
-        if lb.isConnected { return L("10.7.0.1 å·²åå°å°æ¬æºï¼æ éåå¼å¤é¨åç¯ Appã") }
-        if lb.isBusy { return L("æ­£å¨å»ºç«é§éï¼é¦æ¬¡ä½¿ç¨éè¦å¨ç³»ç»å¼¹çªéåè®¸ VPN éç½®ã") }
-        return L("å¼å¯åç± App èªå¸¦é§éæ¥ç®¡ 10.7.0.1ï¼ä¹å¯ä»¥ç»§ç»­ä½¿ç¨å¤é¨åç¯ Appã")
+        if lb.isConnected { return L("10.7.0.1 已反射到本机，无需再开外部回环 App。") }
+        if lb.isBusy { return L("正在建立隧道，首次使用需要在系统弹窗里允许 VPN 配置。") }
+        return L("开启后由 App 自带隧道接管 10.7.0.1；也可以继续使用外部回环 App。")
     }
 
     private var pairingGuidancePanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             NoticePanel(symbol: "key",
-                        title: L("å°æªéå¯¹"),
-                        message: L("å®è£åéè¦éå¯¹è®°å½ãåå¾âè®¾ç½®âå®ææ çº¿éå¯¹ï¼iOS 27ï¼ï¼æå¯¼å¥éå¯¹æä»¶ã"),
+                        title: L("尚未配对"),
+                        message: L("安装前需要配对记录。前往“设置”完成无线配对（iOS 27），或导入配对文件。"),
                         tint: Theme.warning)
-            SecondaryActionButton(title: L("åå¾è®¾ç½®"), systemImage: "gearshape") {
+            SecondaryActionButton(title: L("前往设置"), systemImage: "gearshape") {
                 selectedTab = .settings
             }
         }
@@ -265,10 +265,10 @@ struct InstallView: View {
     private var legacyPairingPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             NoticePanel(symbol: "key",
-                        title: L("å½åæ¯ä¼ ç»éå¯¹"),
-                        message: L("å®æ´å®è£æµç¨éè¦è¿ç¨éå¯¹è®°å½ï¼æ çº¿éå¯¹æè¿ç¨éå¯¹æä»¶ï¼ï¼è¯·å¨âè®¾ç½®âééæ°éå¯¹ã"),
+                        title: L("当前是传统配对"),
+                        message: L("完整安装流程需要远程配对记录（无线配对或远程配对文件），请在“设置”里重新配对。"),
                         tint: Theme.warning)
-            SecondaryActionButton(title: L("åå¾è®¾ç½®"), systemImage: "gearshape") {
+            SecondaryActionButton(title: L("前往设置"), systemImage: "gearshape") {
                 selectedTab = .settings
             }
         }
@@ -282,9 +282,9 @@ struct InstallView: View {
                 HStack(alignment: .center, spacing: 12) {
                     IconTile(symbol: "wifi", side: 34)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("æ çº¿éå¯¹"))
+                        Text(L("无线配对"))
                             .font(.cardTitle)
-                        Text(L("æ­£å¨ç­å¾è®¾å¤è¿æ¥"))
+                        Text(L("正在等待设备连接"))
                             .font(.cardBody)
                             .foregroundStyle(.secondary)
                     }
@@ -292,7 +292,7 @@ struct InstallView: View {
                 }
                 if let pin = model.wireless.pin {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(L("éå¯¹ç "))
+                        Text(L("配对码"))
                             .font(.rowCaption)
                             .foregroundStyle(.secondary)
                         Text(pin)
@@ -300,13 +300,13 @@ struct InstallView: View {
                             .tracking(4)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .textSelection(.enabled)
-                            .accessibilityLabel(String(format: L("éå¯¹ç  %@"),
+                            .accessibilityLabel(String(format: L("配对码 %@"),
                                                        pin.map { String($0) }.joined(separator: " ")))
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.field, in: RoundedRectangle(cornerRadius: Theme.fieldRadius, style: .continuous))
-                    Text(String(format: L("æå¼ è®¾ç½® â éç§ä¸å®å¨æ§ â å¼åèæ¨¡å¼ï¼ç¹ã%@ãéå¯¹ï¼éå¯¹ç ä¹ä¼æ¾ç¤ºå¨çµå¨å²ã"),
+                    Text(String(format: L("打开 设置 → 隐私与安全性 → 开发者模式，点「%@」配对；配对码也会显示在灵动岛。"),
                                 WirelessPairing.displayName))
                         .font(.rowCaption)
                         .foregroundStyle(.secondary)
@@ -316,12 +316,12 @@ struct InstallView: View {
                         ProgressView()
                             .controlSize(.small)
                             .accessibilityHidden(true)
-                        Text(L("æ­£å¨çæéå¯¹ç â¦"))
+                        Text(L("正在生成配对码…"))
                             .font(.rowCaption)
                             .foregroundStyle(.secondary)
                     }
                 }
-                SecondaryActionButton(title: L("åæ¶éå¯¹"),
+                SecondaryActionButton(title: L("取消配对"),
                                       systemImage: "xmark.circle",
                                       tint: Theme.danger) {
                     model.wireless.cancel()
@@ -348,10 +348,10 @@ struct InstallView: View {
             if let error = model.installError {
                 VStack(alignment: .leading, spacing: 10) {
                     NoticePanel(symbol: "exclamationmark.triangle.fill",
-                                title: L("æ æ³å¼å§å®è£"),
+                                title: L("无法开始安装"),
                                 message: error,
                                 tint: Theme.danger)
-                    SecondaryActionButton(title: L("å³é­"), systemImage: "xmark") {
+                    SecondaryActionButton(title: L("关闭"), systemImage: "xmark") {
                         model.dismissOutcome()
                     }
                 }
@@ -362,7 +362,7 @@ struct InstallView: View {
 
     private var actionsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionLabel(text: L("å®è£åºç¨"))
+            SectionLabel(text: L("安装应用"))
             localDevVPNCard
             ipaCard
         }
@@ -374,15 +374,15 @@ struct InstallView: View {
                 HStack(alignment: .top, spacing: 12) {
                     IconTile(symbol: "network", side: 34)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(L("å®è£ LocalDevVPN"))
+                        Text(L("安装 LocalDevVPN"))
                             .font(.cardTitle)
-                        Text(LD("å®è£åç½®ç LocalDevVPNï¼æå½åæææå¡éæ© c1f2 / a775 åï¼ï¼èªå¨å®æææåæ­¥ãSINF å¤çãä¸ä¼ ä¸å®è£ã"))
+                        Text(LD("安装内置的 LocalDevVPN（按当前授权服务选择 c1f2 / a775 包），自动完成授权同步、SINF 处理、上传与安装。"))
                             .font(.cardBody)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                PrimaryActionButton(title: L("å®è£ LocalDevVPN"), systemImage: "arrow.down.app") {
+                PrimaryActionButton(title: L("安装 LocalDevVPN"), systemImage: "arrow.down.app") {
                     model.run(source: .localDevVPN)
                 }
                 .disabled(!model.hasPairing)
@@ -396,9 +396,9 @@ struct InstallView: View {
                 HStack(alignment: .top, spacing: 12) {
                     IconTile(symbol: "shippingbox", side: 34)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(L("å®è£ IPA æä»¶"))
+                        Text(L("安装 IPA 文件"))
                             .font(.cardTitle)
-                        Text(LD("éæ© App Store å·²ä¸æ¶çå å¯ IPAï¼æ¯æ c1f2 / a775ï¼å¶ä»è´¦æ·åéæä¾æºå­è¯ï¼ï¼æªå å¯æå·²è§£å¯ç IPA ä¸æä¾å®è£ãå¯å¤éï¼æ¯æä»å¶å® App åäº«å¯¼å¥ã"))
+                        Text(LD("选择 App Store 已下架的加密 IPA（支持 c1f2 / a775，其他账户包需提供源凭证）；未加密或已解密的 IPA 不提供安装。可多选，支持从其它 App 分享导入。"))
                             .font(.cardBody)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -406,9 +406,9 @@ struct InstallView: View {
                 }
                 if model.importedIPAs.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(L("è¿æ²¡æå¯¼å¥ IPA"))
+                        Text(L("还没有导入 IPA"))
                             .font(.rowTitleMedium)
-                        Text(L("ç¹å»ä¸æ¹æé®éæ©ï¼æä»å¶å® App åäº«å° 3uFPSync-iOSã"))
+                        Text(L("点击下方按钮选择，或从其它 App 分享到 3uFPSync-iOS。"))
                             .font(.rowCaption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -418,11 +418,11 @@ struct InstallView: View {
                     .background(Theme.field, in: RoundedRectangle(cornerRadius: Theme.fieldRadius, style: .continuous))
                 } else {
                     HStack {
-                        Text(L("å·²å¯¼å¥ç IPA"))
+                        Text(L("已导入的 IPA"))
                             .font(.rowCaption.weight(.semibold))
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 8)
-                        Text(String(format: L("å·²é %d ä¸ª"), model.selectedIPAs.count))
+                        Text(String(format: L("已选 %d 个"), model.selectedIPAs.count))
                             .font(.rowCaption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
@@ -432,11 +432,11 @@ struct InstallView: View {
                         }
                     }
                 }
-                SecondaryActionButton(title: L("éæ© IPA æä»¶"), systemImage: "doc.badge.plus") {
+                SecondaryActionButton(title: L("选择 IPA 文件"), systemImage: "doc.badge.plus") {
                     showIPAImporter = true
                 }
                 if !model.importedIPAs.isEmpty {
-                    PrimaryActionButton(title: L("å®è£ IPA"), systemImage: "arrow.down.app") {
+                    PrimaryActionButton(title: L("安装 IPA"), systemImage: "arrow.down.app") {
                         model.installSelectedIPAs()
                     }
                     .disabled(!model.hasPairing || model.selectedIPAs.isEmpty)
@@ -473,8 +473,8 @@ struct InstallView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(selected
-                ? String(format: L("%@ï¼å·²éä¸­"), ipa.originalName)
-                : String(format: L("%@ï¼æªéä¸­"), ipa.originalName))
+                ? String(format: L("%@，已选中"), ipa.originalName)
+                : String(format: L("%@，未选中"), ipa.originalName))
             Button {
                 model.removeImportedIPA(ipa)
             } label: {
@@ -485,7 +485,7 @@ struct InstallView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(String(format: L("ç§»é¤ %@"), ipa.originalName))
+            .accessibilityLabel(String(format: L("移除 %@"), ipa.originalName))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -529,10 +529,10 @@ struct InstallView: View {
                             .progressViewStyle(.linear)
                             .tint(Theme.accent)
                             .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: model.progress)
-                            .accessibilityLabel(L("å®è£è¿åº¦"))
+                            .accessibilityLabel(L("安装进度"))
                             .accessibilityValue("\(model.progressPercent)%")
                         HStack(alignment: .firstTextBaseline) {
-                            Text(model.stageMessage.isEmpty ? L("æ­£å¨åå¤â¦") : model.stageMessage)
+                            Text(model.stageMessage.isEmpty ? L("正在准备…") : model.stageMessage)
                                 .font(.rowCaption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -557,22 +557,22 @@ struct InstallView: View {
                 if installFailed {
                     if let error = model.installError {
                         NoticePanel(symbol: "exclamationmark.triangle.fill",
-                                    title: model.activeSource == .reauthorize ? L("æææªå®æ") : L("å®è£æªå®æ"),
+                                    title: model.activeSource == .reauthorize ? L("授权未完成") : L("安装未完成"),
                                     message: error,
                                     tint: Theme.danger)
                     }
                     VStack(spacing: 10) {
                         if model.activeSource != nil {
-                            PrimaryActionButton(title: L("éè¯"), systemImage: "arrow.clockwise") {
+                            PrimaryActionButton(title: L("重试"), systemImage: "arrow.clockwise") {
                                 model.retryLastInstall()
                             }
                         }
-                        SecondaryActionButton(title: L("å³é­"), systemImage: "xmark") {
+                        SecondaryActionButton(title: L("关闭"), systemImage: "xmark") {
                             model.dismissOutcome()
                         }
                     }
                 } else {
-                    SecondaryActionButton(title: model.isCancelling ? L("æ­£å¨åæ¶â¦") : L("åæ¶å®è£"),
+                    SecondaryActionButton(title: model.isCancelling ? L("正在取消…") : L("取消安装"),
                                           systemImage: "stop.circle",
                                           tint: Theme.danger) {
                         model.cancelInstall()
@@ -585,21 +585,21 @@ struct InstallView: View {
 
     private var activityTitle: String {
         let reauthorizing = model.activeSource == .reauthorize
-        if installFailed { return reauthorizing ? L("æææªå®æ") : L("å®è£æªå®æ") }
-        if model.isCancelling { return L("æ­£å¨åæ¶â¦") }
-        if reauthorizing { return L("æ­£å¨éæ°ææ") }
-        let name = model.activeSource?.displayName ?? L("åºç¨")
+        if installFailed { return reauthorizing ? L("授权未完成") : L("安装未完成") }
+        if model.isCancelling { return L("正在取消…") }
+        if reauthorizing { return L("正在重新授权") }
+        let name = model.activeSource?.displayName ?? L("应用")
         if model.batchTotal > 1 {
-            return String(format: L("æ­£å¨å®è£ %@ (ç¬¬ %d / %d ä¸ª)"),
+            return String(format: L("正在安装 %@ (第 %d / %d 个)"),
                           name, model.batchIndex + 1, model.batchTotal)
         }
-        return String(format: L("æ­£å¨å®è£ %@"), name)
+        return String(format: L("正在安装 %@"), name)
     }
 
     private var activitySubtitle: String {
-        if installFailed { return L("å¯ä»¥éè¯ï¼æå³é­åéæ°éæ©å®è£æºã") }
-        if model.isCancelling { return L("æ­£å¨ç­å¾å½åæ­¥éª¤å®å¨ç»æã") }
-        return L("è¯·ä¿æè®¾å¤è¿æ¥ï¼å¹¶è®© App ä¿æå¨åå°ã")
+        if installFailed { return L("可以重试，或关闭后重新选择安装源。") }
+        if model.isCancelling { return L("正在等待当前步骤安全结束。") }
+        return L("请保持设备连接，并让 App 保持在前台。")
     }
 
     private enum StageVisualState {
@@ -620,10 +620,10 @@ struct InstallView: View {
 
     private func stageDetail(for stage: InstallStage, state: StageVisualState) -> String {
         switch state {
-        case .pending: return L("ç­å¾ä¸­")
-        case .active: return model.stageMessage.isEmpty ? L("è¿è¡ä¸­") : model.stageMessage
-        case .done: return model.stageNotes[stage.rawValue] ?? L("å·²å®æ")
-        case .failed: return L("æªå®æ")
+        case .pending: return L("等待中")
+        case .active: return model.stageMessage.isEmpty ? L("进行中") : model.stageMessage
+        case .done: return model.stageNotes[stage.rawValue] ?? L("已完成")
+        case .failed: return L("未完成")
         }
     }
 
@@ -656,7 +656,7 @@ struct InstallView: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(stage.title)ï¼\(detail)")
+        .accessibilityLabel("\(stage.title)，\(detail)")
     }
 
     @ViewBuilder
@@ -707,11 +707,11 @@ struct InstallView: View {
                         .foregroundStyle(model.batchReports.allSatisfy(\.installed) ? Theme.success : Theme.warning)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("æ¹éå®è£"))
+                        Text(L("批量安装"))
                             .font(.cardTitle)
                         Text(model.batchReports.allSatisfy(\.installed)
-                             ? L("å¨é¨æå")
-                             : String(format: L("%d ä¸ªæå Â· %d ä¸ªå¤±è´¥"),
+                             ? L("全部成功")
+                             : String(format: L("%d 个成功 · %d 个失败"),
                                       model.batchSucceededCount,
                                       model.batchReports.count - model.batchSucceededCount))
                             .font(.cardBody)
@@ -742,10 +742,10 @@ struct InstallView: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.field, in: RoundedRectangle(cornerRadius: Theme.fieldRadius, style: .continuous))
-                PrimaryActionButton(title: L("åæ¥ä¸æ¬¡"), systemImage: "arrow.clockwise") {
+                PrimaryActionButton(title: L("再来一次"), systemImage: "arrow.clockwise") {
                     model.retryLastInstall()
                 }
-                SecondaryActionButton(title: L("å®æ"), systemImage: "checkmark") {
+                SecondaryActionButton(title: L("完成"), systemImage: "checkmark") {
                     model.dismissOutcome()
                 }
             }
@@ -761,7 +761,7 @@ struct InstallView: View {
                         .foregroundStyle(Theme.success)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.activeSource == .reauthorize ? L("ææå®æ") : L("å®è£å®æ"))
+                        Text(model.activeSource == .reauthorize ? L("授权完成") : L("安装完成"))
                             .font(.cardTitle)
                         Text(report.appName)
                             .font(.rowTitleMedium)
@@ -770,22 +770,22 @@ struct InstallView: View {
                     Spacer(minLength: 0)
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    DetailRow(label: model.activeSource == .reauthorize ? L("é¡¹ç®") : L("åºç¨"),
+                    DetailRow(label: model.activeSource == .reauthorize ? L("项目") : L("应用"),
                               value: report.appName)
                     if let bundleID = report.bundleIdentifier, !bundleID.isEmpty {
                         DetailRow(label: "Bundle ID", value: bundleID, monospaced: true)
                     }
                     if !report.message.isEmpty {
-                        DetailRow(label: L("ç»æ"), value: report.message)
+                        DetailRow(label: L("结果"), value: report.message)
                     }
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.field, in: RoundedRectangle(cornerRadius: Theme.fieldRadius, style: .continuous))
-                PrimaryActionButton(title: L("åæ¥ä¸æ¬¡"), systemImage: "arrow.clockwise") {
+                PrimaryActionButton(title: L("再来一次"), systemImage: "arrow.clockwise") {
                     model.retryLastInstall()
                 }
-                SecondaryActionButton(title: L("å®æ"), systemImage: "checkmark") {
+                SecondaryActionButton(title: L("完成"), systemImage: "checkmark") {
                     model.dismissOutcome()
                 }
             }
@@ -793,7 +793,7 @@ struct InstallView: View {
     }
 
     private var footerNote: some View {
-        Text(L("å®è£éè¦å·²å®æçéå¯¹è®°å½ï¼ä»¥åå¯ç¨çåç½®åç¯æå¤é¨åç¯è¿æ¥ã"))
+        Text(L("安装需要已完成的配对记录，以及可用的内置回环或外部回环连接。"))
             .font(.rowCaption)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)

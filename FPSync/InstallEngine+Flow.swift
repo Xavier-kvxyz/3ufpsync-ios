@@ -149,7 +149,11 @@ extension InstallEngine {
             guard let adapter, let handshake else {
                 throw InstallFailure(message: L("配对隧道句柄为空"))
             }
+            cancelToken.setAbortHandler {
+                _ = adapter_close(adapter)
+            }
             defer {
+                cancelToken.clearAbortHandler()
                 directHeartbeat?.stop()
                 rsd_handshake_free(handshake)
                 adapter_free(adapter)

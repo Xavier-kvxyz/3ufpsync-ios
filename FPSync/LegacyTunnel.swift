@@ -136,7 +136,7 @@ final class LegacyTunnel {
             let device = try makeDevice(fd, label: "3uFPSync-\(name)")
             if tls, let err = take(idevice_start_session(device, pairRecord, false),
                                     "\(name) TLS 会话失败") { throw err }
-            log("Legacy \(name) 端口=\(port) TLS=\(tls)")
+            log(String(format: LD("Legacy %@ 端口=%d TLS=%@"), name, Int(port), String(describing: tls)))
             return device
         }
 

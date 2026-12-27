@@ -17,7 +17,7 @@ final class LoopbackTunnel: ObservableObject {
     /// no matter whether the tunnel is the built-in extension or an external
     /// loopback app (LocalDevVPN, StikDebug, ...).
     @Published private(set) var tunnelReachable = false
-    @Published private(set) var isProbing = false
+    private var isProbing = false
 
     private var manager: NETunnelProviderManager?
     private var observer: NSObjectProtocol?
@@ -122,7 +122,9 @@ final class LoopbackTunnel: ObservableObject {
             await MainActor.run { [weak self] in
                 guard let self, self.probeGeneration == generation else { return }
                 self.isProbing = false
-                self.tunnelReachable = reachable
+                if self.tunnelReachable != reachable {
+                    self.tunnelReachable = reachable
+                }
             }
         }
     }

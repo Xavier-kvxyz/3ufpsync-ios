@@ -114,4 +114,44 @@ final class LegacyTunnel {
         return Handles(lockdownd: lockdownd, afc: afc, installationProxy: proxy,
                        devices: devices, fds: fds)
     }
+
+    /// Uploads and installs one IPA through classic AFC/installation_proxy.
+    static func install(host: String, pairingData: Data, ipaURL: URL,
+                        log: @escaping (String) -> Void) throws {
+        let h = try open(host: host, pairingData: pairingData, log: log)
+        defer {
+            afc_client_free(h.afc)
+            installation_proxy_client_free(h.installationProxy)
+            lockdownd_client_free(h.lockdownd)
+            for device in h.devices { idevice_free(device) }
+            for fd in h.fds { close(fd) }
+        }
+        let name = "fpsync-legacy-\(UUID().uuidString.prefix(8)).ipa"
+        let remote = "/PublicStaging/" + name
+        let handle = try AfcIO.openWrite(client: h.afc, path: remote)
+        var closed = false
+        defer {
+            if !closed { AfcIO.close(handle: handle) }
+            _ = AfcIO.remove(client: h.afc, path: remote)
+        }
+        let fh = try FileHandle(forReadingFrom: ipaURL)
+        defer { try? fh.close() }
+        while true {
+            let chunk = try fh.read(upToCount: 128 * 1024) ?? Data()
+            if chunk.isEmpty { break }
+            try AfcIO.write(handle: handle, data: chunk)
+        }
+        AfcIO.close(handle: handle)
+        closed = true
+        log("Legacy 上传完成：\(remote)")
+        var installError: UnsafeMutablePointer<IdeviceFfiError>?
+        remote.withCString { installError = installation_proxy_install(h.installationProxy, $0, nil) }
+        if let err = installError {
+            let detail = AfcIO.describe(err)
+            idevice_error_free(err)
+            throw NSError(domain: "LegacyTunnel", code: 9,
+                          userInfo: [NSLocalizedDescriptionKey: "classic installation_proxy 安装失败：\(detail)"])
+        }
+        log("Legacy classic 安装完成")
+    }
 }

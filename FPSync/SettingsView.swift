@@ -160,8 +160,8 @@ struct SettingsView: View {
     private var authProviderSection: some View {
         Section {
             Picker(LD("授权服务"), selection: $authProvider) {
-                Text("3uTools").tag("threeu")
-                Text("i4Tools").tag("i4")
+                Text("3uTools").font(.system(.body, design: .monospaced)).tag("threeu")
+                Text("i4Tools").font(.system(.body, design: .monospaced)).tag("i4")
             }
             .pickerStyle(.menu)
             .onChange(of: authProvider) { _ in

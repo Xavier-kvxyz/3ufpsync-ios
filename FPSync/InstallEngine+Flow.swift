@@ -276,7 +276,12 @@ extension InstallEngine {
             log("本次 staging：\(remotePath)")
             defer {
                 let cleaned = AfcIO.remove(client: afc, path: remotePath)
-                log("清理本次 staging：\(cleaned ? "成功" : "失败")")
+                if cleaned {
+                    log("清理本次 staging：成功")
+                } else {
+                    let stillThere = AfcIO.listDirectory(client: afc, path: stagingDir).contains(URL(fileURLWithPath: remotePath).lastPathComponent)
+                    log(stillThere ? "清理本次 staging：失败（文件仍存在）" : "清理本次 staging：文件已由系统清理")
+                }
             }
 
             let writeHandle = try AfcIO.openWrite(client: afc, path: remotePath)

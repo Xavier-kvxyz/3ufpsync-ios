@@ -289,14 +289,14 @@ extension InstallEngine {
                 throw InstallFailure(message: String(format: LD("清理旧 staging 失败：%@，请重启设备后重试"), stagingCleanupFailed.joined(separator: ", ")))
             }
             let remotePath = "/PublicStaging/fpsync-staging-\(UUID().uuidString.prefix(8)).ipa"
-            log("本次 staging：\(remotePath)")
+            log(String(format: LD("本次 staging：%@"), remotePath))
             defer {
                 let cleaned = AfcIO.remove(client: afc, path: remotePath)
                 if cleaned {
-                    log("清理本次 staging：成功")
+                    log(LD("清理本次 staging：成功"))
                 } else {
                     let stillThere = AfcIO.listDirectory(client: afc, path: stagingDir).contains(URL(fileURLWithPath: remotePath).lastPathComponent)
-                    log(stillThere ? "清理本次 staging：失败（文件仍存在）" : "清理本次 staging：文件已由系统清理")
+                    log(stillThere ? LD("清理本次 staging：失败（文件仍存在）") : LD("清理本次 staging：文件已由系统清理"))
                 }
             }
 

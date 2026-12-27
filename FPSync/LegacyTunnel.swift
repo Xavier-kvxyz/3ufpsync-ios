@@ -24,8 +24,8 @@ final class LegacyTunnel {
 
     private static func connectFD(host: String, port: UInt16) -> Int32? {
         var hints = addrinfo(ai_flags: 0, ai_family: AF_INET, ai_socktype: SOCK_STREAM,
-                             ai_protocol: 0, ai_addrlen: 0, ai_addr: nil,
-                             ai_canonname: nil, ai_next: nil)
+                             ai_protocol: 0, ai_addrlen: 0,
+                             ai_canonname: nil, ai_addr: nil, ai_next: nil)
         var result: UnsafeMutablePointer<addrinfo>?
         let gai = host.withCString { getaddrinfo($0, String(port), &hints, &result) }
         guard gai == 0, let first = result else { return nil }

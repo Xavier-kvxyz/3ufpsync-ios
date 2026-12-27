@@ -111,40 +111,17 @@ struct SettingsView: View {
 
     private var languageSection: some View {
         Section {
-            Menu {
+            Picker(L("语言"), selection: $appLanguage) {
                 ForEach(L10n.supported, id: \.code) { item in
-                    Button {
-                        appLanguage = item.code
-                    } label: {
-                        Text(item.code == "system" ? L("跟随系统") : item.name)
-                    }
+                    Text(item.code == "system" ? L("跟随系统") : item.name).tag(item.code)
                 }
-            } label: {
-                HStack(spacing: 6) {
-                    Text(L("语言"))
-                    Spacer(minLength: 8)
-                    Text(currentLanguageName)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .frame(width: 88, alignment: .trailing)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote)
-                        .foregroundStyle(.tertiary)
-                }
-                .contentShape(Rectangle())
             }
+            .pickerStyle(.menu)
         } header: {
-            EmptyView()
+            Text(L("语言"))
         } footer: {
             Text(L("跟随系统会根据设备语言自动选择"))
         }
-    }
-
-    private var currentLanguageName: String {
-        guard let item = L10n.supported.first(where: { $0.code == appLanguage }) else {
-            return appLanguage == "system" ? L("跟随系统") : appLanguage
-        }
-        return item.code == "system" ? L("跟随系统") : item.name
     }
 
     // MARK: - Source credential
@@ -182,35 +159,16 @@ struct SettingsView: View {
 
     private var authProviderSection: some View {
         Section {
-            Menu {
-                Button {
-                    authProvider = "threeu"
-                    model.reloadAuthorization()
-                } label: {
-                    Text("3uTools")
-                }
-                Button {
-                    authProvider = "i4"
-                    model.reloadAuthorization()
-                } label: {
-                    Text("i4")
-                }
-            } label: {
-                HStack(spacing: 6) {
-                    Text(LD("授权服务"))
-                    Spacer(minLength: 8)
-                    Text(authProvider == "i4" ? "i4" : "3uTools")
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .frame(width: 76, alignment: .trailing)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote)
-                        .foregroundStyle(.tertiary)
-                }
-                .contentShape(Rectangle())
+            Picker(LD("授权服务"), selection: $authProvider) {
+                Text("3uTools").tag("threeu")
+                Text("i4Tools").tag("i4")
+            }
+            .pickerStyle(.menu)
+            .onChange(of: authProvider) { _ in
+                model.reloadAuthorization()
             }
         } header: {
-            EmptyView()
+            Text(LD("授权服务"))
         } footer: {
             Text(LD("3uTools 使用 a2-s.3u.com 与 c1f2 账户；i4 使用 a2-s.i4.cn 与 a775 账户。手动导入的 c1f2/a775 IPA 会自动转换到当前目标账户；其他账户加密的原始包需要填写源凭证。"))
         }

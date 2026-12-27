@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage("appLanguage") private var appLanguage = "system"
     @AppStorage("authProvider") private var authProvider = "threeu"
     @State private var sourceCredential = ""
+    @State private var showLanguageOptions = false
     @State private var showAuthOptions = false
     @State private var showPairingImporter = false
     @State private var showClearConfirmation = false
@@ -112,17 +113,63 @@ struct SettingsView: View {
 
     private var languageSection: some View {
         Section {
-            Picker(L("语言"), selection: $appLanguage) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    showLanguageOptions.toggle()
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(L("语言"))
+                        .foregroundStyle(.primary)
+                    Spacer(minLength: 8)
+                    Text(currentLanguageName)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Image(systemName: showLanguageOptions ? "chevron.up" : "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if showLanguageOptions {
                 ForEach(L10n.supported, id: \.code) { item in
-                    Text(item.code == "system" ? L("跟随系统") : item.name).tag(item.code)
+                    let title = item.code == "system" ? L("跟随系统") : item.name
+                    Button {
+                        appLanguage = item.code
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            showLanguageOptions = false
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(title)
+                                .foregroundStyle(.primary)
+                            Spacer(minLength: 8)
+                            if appLanguage == item.code {
+                                Image(systemName: "checkmark")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Theme.accent)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(appLanguage == item.code ? .isSelected : [])
                 }
             }
-            .pickerStyle(.menu)
         } header: {
             Text(L("语言"))
         } footer: {
             Text(L("跟随系统会根据设备语言自动选择"))
         }
+    }
+
+    private var currentLanguageName: String {
+        guard let item = L10n.supported.first(where: { $0.code == appLanguage }) else {
+            return appLanguage == "system" ? L("跟随系统") : appLanguage
+        }
+        return item.code == "system" ? L("跟随系统") : item.name
     }
 
     // MARK: - Source credential

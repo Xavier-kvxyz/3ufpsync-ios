@@ -159,13 +159,31 @@ struct SettingsView: View {
 
     private var authProviderSection: some View {
         Section {
-            Picker(LD("授权服务"), selection: $authProvider) {
-                Text(LD("3uTools（c1f2 包）")).tag("threeu")
-                Text(LD("i4（a775 包）")).tag("i4")
-            }
-            .pickerStyle(.menu)
-            .onChange(of: authProvider) { _ in
-                model.reloadAuthorization()
+            Menu {
+                Button {
+                    authProvider = "threeu"
+                    model.reloadAuthorization()
+                } label: {
+                    Text(LD("3uTools（c1f2 包）"))
+                }
+                Button {
+                    authProvider = "i4"
+                    model.reloadAuthorization()
+                } label: {
+                    Text(LD("i4（a775 包）"))
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(authProvider == "i4" ? LD("i4（a775 包）") : LD("3uTools（c1f2 包）"))
+                        .lineLimit(1)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
         } header: {
             Text(LD("授权服务"))

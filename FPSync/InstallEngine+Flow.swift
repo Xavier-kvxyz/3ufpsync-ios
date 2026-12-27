@@ -239,7 +239,7 @@ extension InstallEngine {
                                                              outputURL: output,
                                                              target: configuration.authProvider.personalizeTarget,
                                                              sourceCredentialHex: configuration.sourceCredentialHex,
-                                                             stripMetadata: false,
+                                                             stripMetadata: true,
                                                              log: log)
                 ipaToInstall = output
                 appName = result.displayName ?? source.displayName
@@ -251,6 +251,7 @@ extension InstallEngine {
 
             // MARK: - Upload
             stageEvent(.upload, L("正在上传安装包…"))
+            idevice_set_global_timeout(10)
             AfcIO.makeDirectory(client: afc, path: "/PublicStaging")
             // 固定文件名：先删掉上次异常退出可能留下的同名包，再上传。
             let remotePath = "/PublicStaging/fpsync-staging.ipa"
@@ -289,6 +290,7 @@ extension InstallEngine {
             closed = true
             log("上传文件关闭完成")
             log(String(format: L("上传完成：%d 字节 → %@"), Int(sent), String(remotePath)))
+            idevice_set_global_timeout(60)
             onEvent(.progress(1.0))
             try checkCancelled()
 

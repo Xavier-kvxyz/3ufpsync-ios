@@ -97,6 +97,27 @@ enum IPAPersonalizer {
         }
         log(String(format: L("发现 %d 个 SINF"), Int(sinfIndices.count)))
 
+        // Classify encrypted SINF selectors. A package containing both c1f2 and
+        // a775 records is ambiguous and must not be partially converted.
+        var detectedSelectors: Set<String> = []
+        for index in sinfIndices {
+            let oldData = try archive.readEntryPayload(index: index, maxBytes: maxSINFBytes)
+            for builtin in SINFProcessor.Target.builtins {
+                if let dec = try? SINFProcessor.decrypt(sinfData: oldData, credentialHex: builtin.credentialHex),
+                   dec.user == builtin.user, dec.key == builtin.key {
+                    detectedSelectors.insert(builtin.user == SINFProcessor.Target.a775.user ? "a775" : "c1f2")
+                }
+            }
+        }
+        if detectedSelectors.contains("c1f2") && detectedSelectors.contains("a775") {
+            throw IPAPersonalizerError.unsupported(LD("IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包"))
+        }
+        if detectedSelectors.count == 1, let only = detectedSelectors.first {
+            log("SINF selector 分类：\(only)")
+        } else if detectedSelectors.isEmpty {
+            log("SINF selector 分类：其他账户或未知")
+        }
+
         var replacements: [Int: Data] = [:]
         var modifiedCount = 0
         var skippedCount = 0

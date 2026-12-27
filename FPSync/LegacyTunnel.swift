@@ -60,6 +60,13 @@ final class LegacyTunnel {
         return merged
     }
 
+    /// Classic lockdown path is isolated to iOS 15/16. iOS 17/18/26/27
+    /// must keep using the existing RSD/RemotePairing path untouched.
+    static var isLegacyOS: Bool {
+        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        return major == 15 || major == 16
+    }
+
     static func isReachable(host: String, port: UInt16 = 62078) -> Bool {
         guard let fd = connectFD(host: host, port: port) else { return false }
         close(fd)

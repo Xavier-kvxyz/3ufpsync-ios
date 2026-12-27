@@ -44,6 +44,12 @@ final class LegacyTunnel {
         return nil
     }
 
+    static func isReachable(host: String) -> Bool {
+        guard let fd = connectFD(host: host, port: 62078) else { return false }
+        close(fd)
+        return true
+    }
+
     static func open(host: String, pairingData: Data,
                      log: @escaping (String) -> Void) throws -> Handles {
         var pairRecord: OpaquePointer?

@@ -170,12 +170,14 @@ enum SINFProcessor {
         let target = Target(user: [0xE3, 0xCF, 0xAE, 0x50], key: [0x00, 0x00, 0x00, 0x02],
                             buyer: "Anonymous", credentialHex: credentialHex)
         return try process(sinfData: sinfData, target: target,
-                           sourceCredentialHex: sourceCredentialHex, log: log)
+                           sourceCredentialHex: sourceCredentialHex,
+                           includeBuiltins: false, log: log)
     }
 
     static func process(sinfData: Data,
                         target: Target = .c1f2,
                         sourceCredentialHex: String? = nil,
+                        includeBuiltins: Bool = true,
                         log: (String) -> Void) throws -> SINFProcessOutcome {
         let originalBytes = [UInt8](sinfData)
         let parsed = try parseStructure(originalBytes)
@@ -189,7 +191,9 @@ enum SINFProcessor {
                 candidateHexes.append(hex)
             }
         }
-        for b in Target.builtins { addCandidate(b.credentialHex) }
+        if includeBuiltins {
+            for b in Target.builtins { addCandidate(b.credentialHex) }
+        }
         let trimmedSource = sourceCredentialHex?.trimmingCharacters(in: .whitespacesAndNewlines)
         if let candidate = trimmedSource, !candidate.isEmpty {
             if (try? credentialBytes(candidate)) != nil {

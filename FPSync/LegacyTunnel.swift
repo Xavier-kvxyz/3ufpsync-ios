@@ -184,7 +184,7 @@ final class LegacyTunnel {
         }
         AfcIO.close(handle: handle)
         closed = true
-        log("Legacy 上传完成：\(remote)")
+        log(String(format: LD("Legacy 上传完成：%@"), remote))
         var installError: UnsafeMutablePointer<IdeviceFfiError>?
         remote.withCString { installError = installation_proxy_install(h.installationProxy, $0, nil) }
         if let err = installError {
@@ -193,6 +193,6 @@ final class LegacyTunnel {
             throw NSError(domain: "LegacyTunnel", code: 9,
                           userInfo: [NSLocalizedDescriptionKey: "classic installation_proxy 安装失败：\(detail)"])
         }
-        log("Legacy classic 安装完成")
+        log(LD("Legacy classic 安装完成"))
     }
 }

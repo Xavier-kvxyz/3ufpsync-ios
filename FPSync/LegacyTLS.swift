@@ -12,7 +12,7 @@ enum LegacyTLS {
             throw NSError(domain: "LegacyTLS", code: 1, userInfo: [NSLocalizedDescriptionKey: "配对文件缺少 HostCertificate/HostPrivateKey"])
         }
         let certDER = decodePEMOrDER(certRaw)
-        let keyDER = unwrapPKCS8IfNeeded(decodePEMOrDER(certRaw))
+        let keyDER = unwrapPKCS8IfNeeded(decodePEMOrDER(keyRaw))
         guard let cert = SecCertificateCreateWithData(nil, certDER as CFData) else {
             throw NSError(domain: "LegacyTLS", code: 2, userInfo: [NSLocalizedDescriptionKey: "HostCertificate 格式无效"])
         }

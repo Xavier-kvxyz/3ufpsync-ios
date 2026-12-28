@@ -264,7 +264,7 @@ final class LegacyTunnel {
         case .success: break
         case .failure(let f): throw NSError(domain: "LegacyTunnel", code: 15, userInfo: [NSLocalizedDescriptionKey: f.message])
         }
-        log("classic ATC 首次授权完成")
+        log(LD("classic ATC 首次授权完成"))
         return udid
     }
 

@@ -349,6 +349,8 @@ expect(!LegacySupport.isMixedSelectorSet(["c1f2"]), "single selector set is acce
 expect(LegacySupport.normalizeProgress(percent: 0) == 0, "progress 0% clamps to 0")
 expect(LegacySupport.normalizeProgress(percent: 50) == 0.5, "progress 50% maps to 0.5")
 expect(LegacySupport.normalizeProgress(percent: 150) == 1, "progress over 100% clamps to 1")
+expect(LegacySupport.atcTransport(usesTLS: true) == .tls, "TLS ATC chooses TLS transport")
+expect(LegacySupport.atcTransport(usesTLS: false) == .plain, "plain ATC chooses socket transport")
 var abortCount = 0
 let token = CancelToken()
 token.setAbortHandler { abortCount += 1 }

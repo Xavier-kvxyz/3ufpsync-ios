@@ -300,6 +300,7 @@ final class LegacyTunnel {
         }
         let name = "fpsync-legacy-\(UUID().uuidString.prefix(8)).ipa"
         let remote = "/PublicStaging/" + name
+        AfcIO.makeDirectory(client: h.afc, path: "/PublicStaging")
         let handle = try AfcIO.openWrite(client: h.afc, path: remote)
         var closed = false
         defer {

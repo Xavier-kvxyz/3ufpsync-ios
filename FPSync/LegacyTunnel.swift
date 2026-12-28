@@ -56,12 +56,6 @@ final class LegacyTunnel {
         return nil
     }
 
-    private static let classicKeys: Set<String> = [
-        "HostID", "SystemBUID", "HostCertificate", "HostPrivateKey",
-        "RootCertificate", "RootPrivateKey", "DeviceCertificate",
-        "EscrowBag", "WiFiMACAddress", "UDID"
-    ]
-
     static func classicPairingData(from data: Data) -> Data {
         guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
               let dict = plist as? [String: Any] else { return data }
@@ -74,8 +68,7 @@ final class LegacyTunnel {
     /// Classic lockdown path is isolated to iOS 15/16. iOS 17/18/26/27
     /// must keep using the existing RSD/RemotePairing path untouched.
     static var isLegacyOS: Bool {
-        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-        return major == 15 || major == 16
+        LegacySupport.isLegacyOS(major: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
     }
 
     static func isReachable(host: String, port: UInt16 = 62078) -> Bool {

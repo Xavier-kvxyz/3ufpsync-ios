@@ -302,7 +302,15 @@ final class LegacyTunnel {
         log(String(format: LD("Legacy 上传完成：%@"), remote))
         var installError: UnsafeMutablePointer<IdeviceFfiError>?
         if let progress {
-            let box = LegacyInstallProgressBox(progress)
+            var lastBucket = -1
+            let box = LegacyInstallProgressBox { value in
+                let bucket = Int((value * 10).rounded(.down))
+                if bucket != lastBucket {
+                    lastBucket = bucket
+                    log(String(format: "installd %d%%", Int((value * 100).rounded())))
+                }
+                progress(value)
+            }
             let context = Unmanaged.passUnretained(box).toOpaque()
             remote.withCString { path in
                 installError = installation_proxy_install_with_callback(h.installationProxy, path, nil,

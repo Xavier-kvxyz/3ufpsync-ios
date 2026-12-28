@@ -4,6 +4,10 @@ import Foundation
 enum L10nDirect {
     private static let table: [String: [String: String]] = [
         "zh-Hant": [
+            "classic 安装失败，重建会话重试：%@": "classic 安裝失敗，重建連線重試：%@",
+            "classic ATC 授权完成：%@": "classic ATC 授權完成：%@",
+            "classic ATC 首次授权完成": "classic ATC 首次授權完成",
+            "正在验证设备授权…": "正在驗證裝置授權…",
             "Legacy %@ 端口=%d TLS=%@": "Legacy %@ 埠=%d TLS=%@",
             "RSD %@ port=%d usesRemoteXPC=%@": "RSD %@ port=%d usesRemoteXPC=%@",
             "installd ← %@": "installd ← %@",
@@ -88,6 +92,10 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "開始上傳：%d 位元組 → %@",
         ],
         "en": [
+            "classic 安装失败，重建会话重试：%@": "Classic install failed; rebuilding session and retrying: %@",
+            "classic ATC 授权完成：%@": "Classic ATC authorization complete: %@",
+            "classic ATC 首次授权完成": "Classic ATC first authorization complete",
+            "正在验证设备授权…": "Verifying device authorization…",
             "Legacy %@ 端口=%d TLS=%@": "Legacy %@ port=%d TLS=%@",
             "RSD %@ port=%d usesRemoteXPC=%@": "RSD %@ port=%d usesRemoteXPC=%@",
             "installd ← %@": "installd ← %@",
@@ -172,6 +180,10 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "Upload started: %d bytes → %@",
         ],
         "ja": [
+            "classic 安装失败，重建会话重试：%@": "classic インストール失敗、セッション再構築で再試行：%@",
+            "classic ATC 授权完成：%@": "classic ATC 認証完了：%@",
+            "classic ATC 首次授权完成": "classic ATC 初回認証完了",
+            "正在验证设备授权…": "デバイス認証を確認中…",
             "Legacy %@ 端口=%d TLS=%@": "Legacy %@ ポート=%d TLS=%@",
             "RSD %@ port=%d usesRemoteXPC=%@": "RSD %@ ポート=%d usesRemoteXPC=%@",
             "installd ← %@": "installd ← %@",
@@ -256,6 +268,10 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "アップロード開始：%d バイト → %@",
         ],
         "ko": [
+            "classic 安装失败，重建会话重试：%@": "classic 설치 실패, 세션 재구성 후 재시도: %@",
+            "classic ATC 授权完成：%@": "classic ATC 인증 완료: %@",
+            "classic ATC 首次授权完成": "classic ATC 최초 인증 완료",
+            "正在验证设备授权…": "기기 인증 확인 중…",
             "Legacy %@ 端口=%d TLS=%@": "Legacy %@ 포트=%d TLS=%@",
             "RSD %@ port=%d usesRemoteXPC=%@": "RSD %@ 포트=%d usesRemoteXPC=%@",
             "installd ← %@": "installd ← %@",
@@ -340,6 +356,10 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "업로드 시작: %d바이트 → %@",
         ],
         "es": [
+            "classic 安装失败，重建会话重试：%@": "Instalación classic fallida; recreando sesión y reintentando: %@",
+            "classic ATC 授权完成：%@": "Autorización classic ATC completa: %@",
+            "classic ATC 首次授权完成": "Primera autorización classic ATC completa",
+            "正在验证设备授权…": "Verificando autorización del dispositivo…",
             "Legacy %@ 端口=%d TLS=%@": "Legacy %@ puerto=%d TLS=%@",
             "RSD %@ port=%d usesRemoteXPC=%@": "RSD %@ puerto=%d usesRemoteXPC=%@",
             "installd ← %@": "installd ← %@",
@@ -424,6 +444,10 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "Subida iniciada: %d bytes → %@",
         ],
         "ar": [
+            "classic 安装失败，重建会话重试：%@": "فشل تثبيت classic؛ إعادة بناء الجلسة وإعادة المحاولة: %@",
+            "classic ATC 授权完成：%@": "اكتمل تفويض classic ATC: %@",
+            "classic ATC 首次授权完成": "اكتمل أول تفويض classic ATC",
+            "正在验证设备授权…": "جارٍ التحقق من تفويض الجهاز…",
             "Legacy %@ 端口=%d TLS=%@": "Legacy %@ منفذ=%d TLS=%@",
             "RSD %@ port=%d usesRemoteXPC=%@": "RSD %@ منفذ=%d usesRemoteXPC=%@",
             "installd ← %@": "installd ← %@",

@@ -17,7 +17,7 @@ jobs:
           git clone --depth 1 https://github.com/jkcoxson/idevice /tmp/idevice-src
           cd /tmp/idevice-src
           printf '\n[patch.crates-io]\njktcp = { path = "%s/Vendor/jktcp-0.1.8" }\n' "$GITHUB_WORKSPACE" >> Cargo.toml
-          cargo build --release -p idevice-ffi --target aarch64-apple-ios
+          cargo build --release -p idevice-ffi --target aarch64-apple-ios --no-default-features --features "full ring"
           cp target/aarch64-apple-ios/release/libidevice_ffi.a "$GITHUB_WORKSPACE/Vendor/IDevice.xcframework/ios-arm64/libidevice_ffi.a"
           ls -l "$GITHUB_WORKSPACE/Vendor/IDevice.xcframework/ios-arm64/libidevice_ffi.a"
       - name: Select Xcode 27.3

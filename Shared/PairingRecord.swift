@@ -52,6 +52,12 @@ enum LegacySupport {
         "EscrowBag", "WiFiMACAddress", "UDID"
     ]
 
+    enum StagingCleanup: String { case removed, systemRemoved, failed }
+    static func stagingCleanup(removeSucceeded: Bool, stillExists: Bool) -> StagingCleanup {
+        if removeSucceeded { return .removed }
+        return stillExists ? .failed : .systemRemoved
+    }
+
     static func keychainAccount(provider: String) -> String {
         provider == "threeu" ? "device-authorization" : "device-authorization-\(provider)"
     }

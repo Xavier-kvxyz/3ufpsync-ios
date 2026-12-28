@@ -528,27 +528,13 @@ extension InstallEngine {
         }
         if cancelToken.isCancelled { throw InstallFailure(message: L("已取消")) }
         onEvent(.stage(.upload, L("正在上传安装包…")))
-        var legacyInstalled = false
-        var lastLegacyError: Error?
-        for attempt in 1...2 {
-            if cancelToken.isCancelled { throw InstallFailure(message: L("已取消")) }
-            do {
-                try LegacyTunnel.install(host: configuration.peerIP,
-                                         pairingData: configuration.pairingData,
-                                         ipaURL: ipaToInstall,
-                                         progress: { onEvent(.progress($0)) },
-                                         cancelToken: cancelToken,
-                                         log: log)
-                legacyInstalled = true
-                break
-            } catch {
-                lastLegacyError = error
-                if attempt == 1 {
-                    log(String(format: LD("classic 安装失败，重建会话重试：%@"), error.localizedDescription))
-                }
-            }
-        }
-        if !legacyInstalled, let lastLegacyError { throw lastLegacyError }
+        if cancelToken.isCancelled { throw InstallFailure(message: L("已取消")) }
+        try LegacyTunnel.install(host: configuration.peerIP,
+                                 pairingData: configuration.pairingData,
+                                 ipaURL: ipaToInstall,
+                                 progress: { onEvent(.progress($0)) },
+                                 cancelToken: cancelToken,
+                                 log: log)
         onEvent(.stage(.install, LD("正在安装应用…")))
         onEvent(.progress(1.0))
         onEvent(.finished(InstallReport(appName: appName, bundleIdentifier: bundleID,

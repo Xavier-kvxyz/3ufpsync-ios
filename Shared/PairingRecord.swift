@@ -52,6 +52,10 @@ enum LegacySupport {
         "EscrowBag", "WiFiMACAddress", "UDID"
     ]
 
+    static func keychainAccount(provider: String) -> String {
+        provider == "threeu" ? "device-authorization" : "device-authorization-\(provider)"
+    }
+
     static func isLegacyOS(major: Int) -> Bool {
         major == 15 || major == 16
     }

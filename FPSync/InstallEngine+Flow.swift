@@ -489,6 +489,8 @@ extension InstallEngine {
             let udid = try LegacyTunnel.authorize(host: configuration.peerIP,
                                                   pairingData: configuration.pairingData,
                                                   provider: configuration.authProvider,
+                                                  cancelToken: cancelToken,
+                                                  progress: { onEvent(.progress($0)) },
                                                   log: log)
             onEvent(.authorized(udid: udid))
             log(String(format: LD("classic ATC 授权完成：%@"), ThreeUPack.maskedUDID(udid)))

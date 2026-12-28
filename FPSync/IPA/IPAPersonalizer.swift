@@ -109,7 +109,7 @@ enum IPAPersonalizer {
                 }
             }
         }
-        if LegacySupport.isMixedSelectorSet(detectedSelectors) {
+        if detectedSelectors.contains("c1f2") && detectedSelectors.contains("a775") {
             throw IPAPersonalizerError.unsupported(LD("IPA 同时包含 c1f2 与 a775 的 SINF，拒绝混合 selector 包"))
         }
         if detectedSelectors.count == 1, let only = detectedSelectors.first {

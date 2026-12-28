@@ -52,6 +52,10 @@ enum LegacySupport {
         "EscrowBag", "WiFiMACAddress", "UDID"
     ]
 
+    static func isMixedSelectorSet(_ selectors: Set<String>) -> Bool {
+        selectors.contains("c1f2") && selectors.contains("a775")
+    }
+
     enum StagingCleanup: String { case removed, systemRemoved, failed }
     static func stagingCleanup(removeSucceeded: Bool, stillExists: Bool) -> StagingCleanup {
         if removeSucceeded { return .removed }

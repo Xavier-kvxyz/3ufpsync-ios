@@ -46,6 +46,56 @@ enum LegacyTLS {
         return tls
     }
 
+    static func connect(host: String, port: UInt16, pairingData: Data,
+                        log: @escaping (String) -> Void) throws -> AtcConnection {
+        let options = try makeOptions(pairingData: pairingData)
+        let tcp = NWProtocolTCP.Options()
+        tcp.connectionTimeout = 5
+        let params = NWParameters(tls: options, tcp: tcp)
+        guard let nwPort = NWEndpoint.Port(rawValue: port) else {
+            throw NSError(domain: "LegacyTLS", code: 8, userInfo: [NSLocalizedDescriptionKey: "无效端口"])
+        }
+        let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: params)
+        let queue = DispatchQueue(label: "fpsync.legacy.tls")
+        let sema = DispatchSemaphore(value: 0)
+        var ready = false
+        connection.stateUpdateHandler = { state in
+            switch state {
+            case .ready: ready = true; sema.signal()
+            case .failed, .waiting, .cancelled: sema.signal()
+            default: break
+            }
+        }
+        connection.start(queue: queue)
+        if sema.wait(timeout: .now() + 6.0) == .timedOut || !ready {
+            connection.cancel()
+            throw NSError(domain: "LegacyTLS", code: 9, userInfo: [NSLocalizedDescriptionKey: "TLS ATC 连接失败"])
+        }
+        let channel = AtcConnection(
+            readChunk: {
+                let s = DispatchSemaphore(value: 0)
+                var out: Data?
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, _, _ in
+                    out = data; s.signal()
+                }
+                if s.wait(timeout: .now() + 8) == .timedOut { return nil }
+                return out
+            },
+            writeChunk: { data in
+                let s = DispatchSemaphore(value: 0)
+                var errText: String?
+                connection.send(content: data, completion: .contentProcessed { err in
+                    if let err { errText = "\(err)" }
+                    s.signal()
+                })
+                if s.wait(timeout: .now() + 8) == .timedOut { return "TLS send timeout" }
+                return errText
+            },
+            closeTransport: { connection.cancel() },
+            log: log)
+        return channel
+    }
+
     private static func decodePEMOrDER(_ raw: Data) -> Data {
         let trimmed = raw.last == 0 ? Data(raw.dropLast()) : raw
         let text = String(decoding: trimmed, as: UTF8.self)

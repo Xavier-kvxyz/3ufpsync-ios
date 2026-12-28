@@ -331,14 +331,6 @@ expect(PairingKind.rppairing.hasRPPairing && !PairingKind.rppairing.hasLockdown,
        "rppairing only")
 expect(PairingRecord.detectKind(data: Data("not a plist".utf8)) == nil, "garbage rejected")
 
-if failures == 0 {
-    print("ALL TESTS PASSED")
-    exit(0)
-} else {
-    print("\(failures) TEST(S) FAILED")
-    exit(1)
-}
-
 // MARK: - Legacy support
 
 expect(LegacySupport.isLegacyOS(major: 15), "iOS 15 uses classic path")
@@ -347,3 +339,11 @@ expect(!LegacySupport.isLegacyOS(major: 17), "iOS 17 stays on RSD")
 expect(!LegacySupport.isLegacyOS(major: 27), "iOS 27 stays on RSD")
 let rpOnly = try! PropertyListSerialization.data(fromPropertyList: ["HostID": "x", "RP": "y"], format: .xml, options: 0)
 expect(LegacySupport.classicPairingData(from: rpOnly) == rpOnly, "RPPairing-only pairing data is untouched")
+
+if failures == 0 {
+    print("ALL TESTS PASSED")
+    exit(0)
+} else {
+    print("\(failures) TEST(S) FAILED")
+    exit(1)
+}

@@ -186,6 +186,88 @@ final class LegacyTunnel {
         return fd
     }
 
+    private static func value(_ h: Handles, key: String, domain: String? = nil) -> plist_t? {
+        var value: plist_t?
+        let err = key.withCString { k in
+            if let domain { return domain.withCString { d in lockdownd_get_value(h.lockdownd, k, d, &value) } }
+            return lockdownd_get_value(h.lockdownd, k, nil, &value)
+        }
+        if let err { idevice_error_free(err) }
+        return value
+    }
+    private static func stringValue(_ h: Handles, _ key: String, domain: String? = nil) -> String? {
+        guard let v = value(h, key: key, domain: domain) else { return nil }
+        defer { plist_free(v) }
+        var p: UnsafeMutablePointer<CChar>?
+        plist_get_string_val(v, &p)
+        guard let p else { return nil }
+        defer { plist_mem_free(p) }
+        return String(cString: p)
+    }
+    private static func dataValue(_ h: Handles, _ key: String, domain: String? = nil) -> Data? {
+        guard let v = value(h, key: key, domain: domain) else { return nil }
+        defer { plist_free(v) }
+        var p: UnsafeMutablePointer<CChar>?
+        var n: UInt64 = 0
+        plist_get_data_val(v, &p, &n)
+        guard let p else { return nil }
+        defer { plist_mem_free(p) }
+        return Data(bytes: p, count: Int(n))
+    }
+    private static func uintValue(_ h: Handles, _ key: String, domain: String? = nil) -> UInt64? {
+        guard let v = value(h, key: key, domain: domain) else { return nil }
+        defer { plist_free(v) }
+        var n: UInt64 = 0
+        plist_get_uint_val(v, &n)
+        return n
+    }
+
+    /// First authorization on iOS 15/16 over classic ATC.
+    static func authorize(host: String, pairingData: Data, provider: InstallEngine.AuthProvider,
+                          log: @escaping (String) -> Void) throws -> String {
+        let h = try open(host: host, pairingData: pairingData, log: log)
+        defer {
+            afc_client_free(h.afc)
+            installation_proxy_client_free(h.installationProxy)
+            lockdownd_client_free(h.lockdownd)
+            for d in h.devices { idevice_free(d) }
+            for fd in h.fds { close(fd) }
+        }
+        guard let udid = stringValue(h, "UniqueDeviceID"), !udid.isEmpty else {
+            throw NSError(domain: "LegacyTunnel", code: 12, userInfo: [NSLocalizedDescriptionKey: "没有读到设备 UDID"])
+        }
+        let fpCert = dataValue(h, "FairPlayCertificate", domain: "com.apple.mobile.iTunes") ?? Data()
+        let fpType = UInt32(uintValue(h, "FairPlayDeviceType", domain: "com.apple.mobile.iTunes") ?? 0)
+        let keyType = UInt32(uintValue(h, "KeyTypeSupportVersion", domain: "com.apple.mobile.iTunes") ?? 0)
+        let client = ThreeUClient(server: provider == .i4 ? .i4 : .threeU)
+        let step2 = try client.step2(udid: udid, log: log)
+        let atcFD = try startATCSocket(handles: h, host: host)
+        let atc = AtcConnection(socket: atcFD, log: log)
+        let result = AtcHandshake.run(connection: atc, grappa: step2.grappa, timeout: 30,
+                                      cancelToken: CancelToken(), rsdCheckinLabel: "3uFPSync", log: log)
+        let outcome: AtcHandshake.Outcome
+        switch result {
+        case .success(let v): outcome = v
+        case .failure(let f): throw NSError(domain: "LegacyTunnel", code: 13, userInfo: [NSLocalizedDescriptionKey: f.message])
+        }
+        guard let ready = outcome.readyGrappa, !ready.isEmpty else {
+            throw NSError(domain: "LegacyTunnel", code: 14, userInfo: [NSLocalizedDescriptionKey: "ReadyForSync 缺少 Grappa"])
+        }
+        let rq = try AfcIO.readFile(client: h.afc, path: "/AirFair/sync/afsync.rq")
+        let rqSig = try AfcIO.readFile(client: h.afc, path: "/AirFair/sync/afsync.rq.sig")
+        let step3 = try client.step3(deviceType: fpType, keyTypeSupport: keyType, step2Value: step2.value,
+                                     udid: udid, certificate: fpCert, readyGrappa: ready,
+                                     rq: rq, rqSig: rqSig, log: log)
+        try AfcIO.writeFile(client: h.afc, path: "/AirFair/sync/afsync.rs", data: step3.rs, log: log)
+        try AfcIO.writeFile(client: h.afc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig, log: log)
+        switch AtcHandshake.finishSync(connection: atc, cancelToken: CancelToken(), log: log) {
+        case .success: break
+        case .failure(let f): throw NSError(domain: "LegacyTunnel", code: 15, userInfo: [NSLocalizedDescriptionKey: f.message])
+        }
+        log("classic ATC 首次授权完成")
+        return udid
+    }
+
     /// Uploads and installs one IPA through classic AFC/installation_proxy.
     static func install(host: String, pairingData: Data, ipaURL: URL,
                         progress: ((Double) -> Void)? = nil,

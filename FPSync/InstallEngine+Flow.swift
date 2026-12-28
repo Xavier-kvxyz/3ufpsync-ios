@@ -291,11 +291,11 @@ extension InstallEngine {
             log(String(format: LD("本次 staging：%@"), remotePath))
             defer {
                 let cleaned = AfcIO.remove(client: afc, path: remotePath)
-                if cleaned {
-                    log(LD("清理本次 staging：成功"))
-                } else {
-                    let stillThere = AfcIO.listDirectory(client: afc, path: stagingDir).contains(URL(fileURLWithPath: remotePath).lastPathComponent)
-                    log(stillThere ? LD("清理本次 staging：失败（文件仍存在）") : LD("清理本次 staging：文件已由系统清理"))
+                let stillThere = !cleaned && AfcIO.listDirectory(client: afc, path: stagingDir).contains(URL(fileURLWithPath: remotePath).lastPathComponent)
+                switch LegacySupport.stagingCleanup(removeSucceeded: cleaned, stillExists: stillThere) {
+                case .removed: log(LD("清理本次 staging：成功"))
+                case .systemRemoved: log(LD("清理本次 staging：文件已由系统清理"))
+                case .failed: log(LD("清理本次 staging：失败（文件仍存在）"))
                 }
             }
 

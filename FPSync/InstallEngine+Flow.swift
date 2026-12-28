@@ -116,7 +116,9 @@ extension InstallEngine {
         let uploadStallTimeout: TimeInterval = 10
         var uploadWatchdog: UploadStallWatchdog?
         var uploadTotalBytes = 0
+        var uploadPcapURL: URL?
         defer { uploadWatchdog?.stop() }
+        defer { if let url = uploadPcapURL { try? FileManager.default.removeItem(at: url) } }
 
         do {
             idevice_set_global_timeout(60)
@@ -341,6 +343,19 @@ extension InstallEngine {
 
             // MARK: - Upload
             stageEvent(.upload, L("正在上传安装包…"))
+            // jktcp can capture the inner TCP packets while the upload runs; the
+            // summary is logged when the upload fails so a stall can be told
+            // apart (device stops ACKing vs advertised window drops to zero).
+            let pcapURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("3uFPSync-upload-\(UUID().uuidString.prefix(8)).pcap")
+            let pcapError = pcapURL.path.withCString { adapter_pcap(adapter, $0) }
+            if let pcapError {
+                let detail = AfcIO.describe(pcapError)
+                idevice_error_free(pcapError)
+                log(String(format: L("抓包启动失败：%@"), detail))
+            } else {
+                uploadPcapURL = pcapURL
+            }
             AfcIO.makeDirectory(client: afc, path: "/PublicStaging")
             // 固定文件名：先删掉上次异常退出可能留下的同名包，再上传。
             let stagingDir = "/PublicStaging"
@@ -465,6 +480,10 @@ extension InstallEngine {
                                                 ? String(format: L("%@ 已安装，已跳过重复安装"), appName)
                                                 : String(format: L("%@ 已安装"), appName))))
         } catch {
+            if let pcapURL = uploadPcapURL,
+               let summary = UploadPcapSummary.summarize(url: pcapURL) {
+                log(String(format: L("抓包摘要：%@"), summary))
+            }
             var reported: Error = error
             if stage == .upload, let stalledAt = uploadWatchdog?.stalledAt {
                 reported = InstallFailure(message: String(format: L("上传在 %d / %d 字节处 %d 秒无响应"),

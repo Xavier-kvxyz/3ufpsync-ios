@@ -45,6 +45,8 @@ enum L10n {
 
     private static let translations: [String: [String: String]] = [
         "zh-Hant": [
+            "抓包摘要：%@": "封包擷取摘要：%@",
+            "抓包启动失败：%@": "封包擷取啟動失敗：%@",
             "上传在 %d / %d 字节处 %d 秒无响应": "上傳在 %d / %d 位元組處 %d 秒無回應",
             "写入偏移 %d 耗时 %d ms": "寫入偏移 %d 耗時 %d ms",
             "清理本次 staging：未能确认（连接已断开）": "清理本次 staging：無法確認（連線已中斷）",
@@ -526,6 +528,8 @@ enum L10n {
             "未连接": "未連線",
         ],
         "en": [
+            "抓包摘要：%@": "Packet capture summary: %@",
+            "抓包启动失败：%@": "Packet capture failed to start: %@",
             "上传在 %d / %d 字节处 %d 秒无响应": "Upload stalled at %d / %d bytes for %d seconds with no response",
             "写入偏移 %d 耗时 %d ms": "Write at offset %d took %d ms",
             "清理本次 staging：未能确认（连接已断开）": "Staging cleanup: could not confirm (connection closed)",
@@ -1007,6 +1011,8 @@ enum L10n {
             "未连接": "Not connected",
         ],
         "ja": [
+            "抓包摘要：%@": "パケットキャプチャ概要：%@",
+            "抓包启动失败：%@": "パケットキャプチャの開始に失敗：%@",
             "上传在 %d / %d 字节处 %d 秒无响应": "%d / %d バイトの位置で %d 秒間アップロードの応答がありません",
             "写入偏移 %d 耗时 %d ms": "オフセット %d の書き込みに %d ms かかりました",
             "清理本次 staging：未能确认（连接已断开）": "今回の staging の清理：確認できません（接続が切断されました）",
@@ -1488,6 +1494,8 @@ enum L10n {
             "未连接": "未接続",
         ],
         "ko": [
+            "抓包摘要：%@": "패킷 캡처 요약: %@",
+            "抓包启动失败：%@": "패킷 캡처 시작 실패: %@",
             "上传在 %d / %d 字节处 %d 秒无响应": "%d / %d 바이트 지점에서 %d초 동안 업로드 응답이 없습니다",
             "写入偏移 %d 耗时 %d ms": "오프셋 %d 쓰기에 %d ms 걸렸습니다",
             "清理本次 staging：未能确认（连接已断开）": "이번 staging 정리: 확인 불가(연결이 끊어짐)",
@@ -1969,6 +1977,8 @@ enum L10n {
             "未连接": "연결되지 않음",
         ],
         "es": [
+            "抓包摘要：%@": "Resumen de captura: %@",
+            "抓包启动失败：%@": "No se pudo iniciar la captura: %@",
             "上传在 %d / %d 字节处 %d 秒无响应": "La subida no responde en %d / %d bytes durante %d segundos",
             "写入偏移 %d 耗时 %d ms": "La escritura en el desplazamiento %d tardó %d ms",
             "清理本次 staging：未能确认（连接已断开）": "Limpieza del staging: no se pudo confirmar (conexión cerrada)",
@@ -2450,6 +2460,8 @@ enum L10n {
             "未连接": "No conectado",
         ],
         "ar": [
+            "抓包摘要：%@": "ملخص التقاط الحزم: %@",
+            "抓包启动失败：%@": "تعذّر بدء التقاط الحزم: %@",
             "上传在 %d / %d 字节处 %d 秒无响应": "توقف الرفع عند %d / %d بايت لمدة %d ثانية دون استجابة",
             "写入偏移 %d 耗时 %d ms": "استغرقت الكتابة عند الإزاحة %d مقدار %d ms",
             "清理本次 staging：未能确认（连接已断开）": "تنظيف staging: تعذّر التأكيد (انقطع الاتصال)",

@@ -159,7 +159,6 @@ fn seq_lte(a: u32, b: u32) -> bool {
 /// Default MSS: IPv6 min MTU (1280) minus headers.
 const DEFAULT_MSS: usize = 1280 - 40 - 20;
 
-#[derive(Debug)]
 /// How long the device may stay silent after the host's last outbound packet
 /// before the adapter nudges it with one ICMPv6 echo request.
 ///
@@ -170,6 +169,7 @@ const DEFAULT_MSS: usize = 1280 - 40 - 20;
 /// window within a few ms.
 const NUDGE_DELAY: std::time::Duration = std::time::Duration::from_millis(20);
 
+#[derive(Debug)]
 pub struct Adapter {
     peer: Box<dyn ReadWrite>,
     host_ip: IpAddr,
@@ -1104,7 +1104,7 @@ fn icmpv6_echo(src: std::net::Ipv6Addr, dst: std::net::Ipv6Addr) -> Vec<u8> {
     let mut msg: Vec<u8> = vec![128, 0, 0, 0, 0x70, 0x6d, 0, 0, b'p', b'm', b'd', b'3'];
     let len = msg.len() as u32;
     let mut sum: u32 = 0;
-    let mut add = |bytes: &[u8], sum: &mut u32| {
+    let add = |bytes: &[u8], sum: &mut u32| {
         let mut i = 0;
         while i + 1 < bytes.len() {
             *sum += u16::from_be_bytes([bytes[i], bytes[i + 1]]) as u32;

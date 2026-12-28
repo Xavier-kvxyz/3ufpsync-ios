@@ -162,9 +162,12 @@ final class LegacyTunnel {
         var err: UnsafeMutablePointer<IdeviceFfiError>?
         "com.apple.atc".withCString { err = lockdownd_start_service(handles.lockdownd, $0, &port, &tls) }
         if let err = take(err, "启动 com.apple.atc 失败") { throw err }
-        if tls {
+        switch LegacySupport.atcTransport(usesTLS: tls) {
+        case .tls:
             log("classic ATC 使用 TLS")
             return try LegacyTLS.connect(host: host, port: port, pairingData: pairingData, log: log)
+        case .plain:
+            break
         }
         guard let fd = connectFD(host: host, port: port) else {
             throw NSError(domain: "LegacyTunnel", code: 11,

@@ -349,6 +349,17 @@ expect(!LegacySupport.isMixedSelectorSet(["c1f2"]), "single selector set is acce
 expect(LegacySupport.normalizeProgress(percent: 0) == 0, "progress 0% clamps to 0")
 expect(LegacySupport.normalizeProgress(percent: 50) == 0.5, "progress 50% maps to 0.5")
 expect(LegacySupport.normalizeProgress(percent: 150) == 1, "progress over 100% clamps to 1")
+var abortCount = 0
+let token = CancelToken()
+token.setAbortHandler { abortCount += 1 }
+token.cancel()
+token.cancel()
+expect(abortCount == 1, "cancel invokes abort handler exactly once")
+let token2 = CancelToken()
+token2.cancel()
+var lateAbort = 0
+token2.setAbortHandler { lateAbort += 1 }
+expect(lateAbort == 1 && token2.isCancelled, "handler set after cancel fires immediately")
 var compositeDict: [String: Any] = ["HostID": "h", "SystemBUID": "b", "HostCertificate": Data([1]), "HostPrivateKey": Data([2]), "RootCertificate": Data([3]), "RootPrivateKey": Data([4]), "DeviceCertificate": Data([5]), "EscrowBag": Data([6]), "WiFiMACAddress": "aa", "UDID": "u", "RP_EXTRA": "drop"]
 let composite = try! PropertyListSerialization.data(fromPropertyList: compositeDict, format: .xml, options: 0)
 let filtered = try! PropertyListSerialization.propertyList(from: LegacySupport.classicPairingData(from: composite), options: [], format: nil) as! [String: Any]

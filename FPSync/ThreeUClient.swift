@@ -214,7 +214,11 @@ final class ThreeUClient {
             + (box.setCookieHeaders.isEmpty ? "" : String(format: L(" set-cookie=%d 条"), Int(box.setCookieHeaders.count)))
             + (cookieOrder.isEmpty ? "" : " cookies=[\(cookieOrder.joined(separator: ","))]"))
         guard (200..<300).contains(box.status) else {
-            throw Failure(message: "\(label) HTTP \(box.status)")
+            let body = String(decoding: data.prefix(200), as: UTF8.self)
+            throw Failure(message: "\(label) HTTP \(box.status) body=\(body)")
+        }
+        guard !data.isEmpty else {
+            throw Failure(message: "\(label) HTTP \(box.status) empty response")
         }
         return data
     }

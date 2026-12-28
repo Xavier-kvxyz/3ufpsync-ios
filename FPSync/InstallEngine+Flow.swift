@@ -485,13 +485,13 @@ extension InstallEngine {
                                                   bundleID: inout String?) throws {
         let log: (String) -> Void = { onEvent(.log($0)) }
         if !configuration.skipAuthorization {
-            onEvent(.stage(.authorize, "正在验证设备授权…"))
+            onEvent(.stage(.authorize, LD("正在验证设备授权…")))
             let udid = try LegacyTunnel.authorize(host: configuration.peerIP,
                                                   pairingData: configuration.pairingData,
                                                   provider: configuration.authProvider,
                                                   log: log)
             onEvent(.authorized(udid: udid))
-            log(String(format: "classic ATC 授权完成：%@", ThreeUPack.maskedUDID(udid)))
+            log(String(format: LD("classic ATC 授权完成：%@"), ThreeUPack.maskedUDID(udid)))
         }
         let workDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("3uFPSync-legacy-\(UUID().uuidString)", isDirectory: true)
@@ -542,7 +542,7 @@ extension InstallEngine {
             } catch {
                 lastLegacyError = error
                 if attempt == 1 {
-                    log(String(format: "classic 安装失败，重建会话重试：%@", error.localizedDescription))
+                    log(String(format: LD("classic 安装失败，重建会话重试：%@"), error.localizedDescription))
                 }
             }
         }

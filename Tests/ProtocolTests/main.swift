@@ -338,3 +338,12 @@ if failures == 0 {
     print("\(failures) TEST(S) FAILED")
     exit(1)
 }
+
+// MARK: - Legacy support
+
+expect(LegacySupport.isLegacyOS(major: 15), "iOS 15 uses classic path")
+expect(LegacySupport.isLegacyOS(major: 16), "iOS 16 uses classic path")
+expect(!LegacySupport.isLegacyOS(major: 17), "iOS 17 stays on RSD")
+expect(!LegacySupport.isLegacyOS(major: 27), "iOS 27 stays on RSD")
+let rpOnly = try! PropertyListSerialization.data(fromPropertyList: ["HostID": "x", "RP": "y"], format: .xml, options: 0)
+expect(LegacySupport.classicPairingData(from: rpOnly) == rpOnly, "RPPairing-only pairing data is untouched")

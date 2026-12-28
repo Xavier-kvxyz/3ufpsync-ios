@@ -52,6 +52,9 @@ enum LegacySupport {
         "EscrowBag", "WiFiMACAddress", "UDID"
     ]
 
+    enum ATCTransport: String { case plain, tls }
+    static func atcTransport(usesTLS: Bool) -> ATCTransport { usesTLS ? .tls : .plain }
+
     static func normalizeProgress(percent: UInt64) -> Double {
         min(max(Double(percent) / 100.0, 0), 1)
     }

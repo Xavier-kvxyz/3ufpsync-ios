@@ -346,6 +346,9 @@ expect(LegacySupport.stagingCleanup(removeSucceeded: false, stillExists: false) 
 expect(LegacySupport.stagingCleanup(removeSucceeded: false, stillExists: true) == .failed, "staging still present")
 expect(LegacySupport.isMixedSelectorSet(["c1f2", "a775"]), "mixed selector set is rejected")
 expect(!LegacySupport.isMixedSelectorSet(["c1f2"]), "single selector set is accepted")
+expect(LegacySupport.normalizeProgress(percent: 0) == 0, "progress 0% clamps to 0")
+expect(LegacySupport.normalizeProgress(percent: 50) == 0.5, "progress 50% maps to 0.5")
+expect(LegacySupport.normalizeProgress(percent: 150) == 1, "progress over 100% clamps to 1")
 var compositeDict: [String: Any] = ["HostID": "h", "SystemBUID": "b", "HostCertificate": Data([1]), "HostPrivateKey": Data([2]), "RootCertificate": Data([3]), "RootPrivateKey": Data([4]), "DeviceCertificate": Data([5]), "EscrowBag": Data([6]), "WiFiMACAddress": "aa", "UDID": "u", "RP_EXTRA": "drop"]
 let composite = try! PropertyListSerialization.data(fromPropertyList: compositeDict, format: .xml, options: 0)
 let filtered = try! PropertyListSerialization.propertyList(from: LegacySupport.classicPairingData(from: composite), options: [], format: nil) as! [String: Any]

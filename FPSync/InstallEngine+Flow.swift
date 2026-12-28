@@ -490,7 +490,7 @@ extension InstallEngine {
                                                   pairingData: configuration.pairingData,
                                                   provider: configuration.authProvider,
                                                   log: log)
-            onEvent(.authorized(udid))
+            onEvent(.authorized(udid: udid))
             log(String(format: "classic ATC 授权完成：%@", ThreeUPack.maskedUDID(udid)))
         }
         let workDir = FileManager.default.temporaryDirectory

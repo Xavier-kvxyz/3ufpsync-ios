@@ -9,7 +9,7 @@
 ## Fixes
 
 - Fixed the upload stalling mid-way (most often around 80% progress)
-- Fixed the cancel message showing "write failed"; it now reports "已取消" (cancelled)
+- Fixed the cancel message showing "write failed"; it now reports "Canceled"
 - Fixed the staging cleanup wrongly reporting that the file was removed by the system after the connection is gone
 
 ## Compatibility

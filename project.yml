@@ -56,7 +56,7 @@ targets:
   FPSyncWidgets:
     type: app-extension
     platform: iOS
-    deploymentTarget: "16.1"
+    deploymentTarget: "15.0"
     sources:
       - path: FPSyncWidgets
       - path: Shared

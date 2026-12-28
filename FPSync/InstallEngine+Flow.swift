@@ -64,7 +64,6 @@ extension InstallEngine {
             // iOS 17/18/26/27 so the existing RSD path cannot be affected.
             if LegacyTunnel.isLegacyOS,
                configuration.pairingKind.hasLockdown,
-               configuration.skipAuthorization,
                source != .reauthorize,
                LegacyTunnel.isReachable(host: configuration.peerIP, port: 62078) {
                 try runLegacyLoopbackInstall(configuration: configuration, source: source,
@@ -485,6 +484,15 @@ extension InstallEngine {
                                                   appName: inout String,
                                                   bundleID: inout String?) throws {
         let log: (String) -> Void = { onEvent(.log($0)) }
+        if !configuration.skipAuthorization {
+            onEvent(.stage(.authorize, "正在验证设备授权…"))
+            let udid = try LegacyTunnel.authorize(host: configuration.peerIP,
+                                                  pairingData: configuration.pairingData,
+                                                  provider: configuration.authProvider,
+                                                  log: log)
+            onEvent(.authorized(udid))
+            log(String(format: "classic ATC 授权完成：%@", ThreeUPack.maskedUDID(udid)))
+        }
         let workDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("3uFPSync-legacy-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)

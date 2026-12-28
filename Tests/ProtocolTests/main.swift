@@ -339,6 +339,10 @@ expect(!LegacySupport.isLegacyOS(major: 17), "iOS 17 stays on RSD")
 expect(!LegacySupport.isLegacyOS(major: 27), "iOS 27 stays on RSD")
 let rpOnly = try! PropertyListSerialization.data(fromPropertyList: ["HostID": "x", "RP": "y"], format: .xml, options: 0)
 expect(LegacySupport.classicPairingData(from: rpOnly) == rpOnly, "RPPairing-only pairing data is untouched")
+var compositeDict: [String: Any] = ["HostID": "h", "SystemBUID": "b", "HostCertificate": Data([1]), "HostPrivateKey": Data([2]), "RootCertificate": Data([3]), "RootPrivateKey": Data([4]), "DeviceCertificate": Data([5]), "EscrowBag": Data([6]), "WiFiMACAddress": "aa", "UDID": "u", "RP_EXTRA": "drop"]
+let composite = try! PropertyListSerialization.data(fromPropertyList: compositeDict, format: .xml, options: 0)
+let filtered = try! PropertyListSerialization.propertyList(from: LegacySupport.classicPairingData(from: composite), options: [], format: nil) as! [String: Any]
+expect(filtered["RP_EXTRA"] == nil && filtered["HostID"] != nil, "composite pairing keeps only classic keys")
 
 if failures == 0 {
     print("ALL TESTS PASSED")

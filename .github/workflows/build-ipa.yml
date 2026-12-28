@@ -26,7 +26,7 @@ jobs:
         run: |
           set -e
           swiftc -O -o /tmp/fpsync-protocol-tests \
-            Shared/L10n.swift Shared/L10nDirect.swift Shared/ThreeUPack.swift Shared/AtcFraming.swift Shared/PairingRecord.swift \
+            Shared/L10n.swift Shared/L10nDirect.swift Shared/ThreeUPack.swift Shared/AtcFraming.swift Shared/PairingRecord.swift Shared/LegacySupport.swift \
             Tests/ProtocolTests/main.swift
           /tmp/fpsync-protocol-tests
       - name: Run IPA tests

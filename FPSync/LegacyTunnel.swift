@@ -224,6 +224,8 @@ final class LegacyTunnel {
 
     /// First authorization on iOS 15/16 over classic ATC.
     static func authorize(host: String, pairingData: Data, provider: InstallEngine.AuthProvider,
+                          cancelToken: CancelToken = CancelToken(),
+                          progress: ((Double) -> Void)? = nil,
                           log: @escaping (String) -> Void) throws -> String {
         let h = try open(host: host, pairingData: pairingData, log: log)
         defer {
@@ -241,10 +243,11 @@ final class LegacyTunnel {
         let keyType = UInt32(uintValue(h, "KeyTypeSupportVersion", domain: "com.apple.mobile.iTunes") ?? 0)
         let client = ThreeUClient(server: provider == .i4 ? .i4 : .threeU)
         let step2 = try client.step2(udid: udid, log: log)
+        progress?(0.25)
         let atcFD = try startATCSocket(handles: h, host: host)
         let atc = AtcConnection(socket: atcFD, log: log)
         let result = AtcHandshake.run(connection: atc, grappa: step2.grappa, timeout: 30,
-                                      cancelToken: CancelToken(), rsdCheckinLabel: "3uFPSync", log: log)
+                                      cancelToken: cancelToken, rsdCheckinLabel: "3uFPSync", log: log)
         let outcome: AtcHandshake.Outcome
         switch result {
         case .success(let v): outcome = v
@@ -253,17 +256,20 @@ final class LegacyTunnel {
         guard let ready = outcome.readyGrappa, !ready.isEmpty else {
             throw NSError(domain: "LegacyTunnel", code: 14, userInfo: [NSLocalizedDescriptionKey: "ReadyForSync 缺少 Grappa"])
         }
+        progress?(0.5)
         let rq = try AfcIO.readFile(client: h.afc, path: "/AirFair/sync/afsync.rq")
         let rqSig = try AfcIO.readFile(client: h.afc, path: "/AirFair/sync/afsync.rq.sig")
         let step3 = try client.step3(deviceType: fpType, keyTypeSupport: keyType, step2Value: step2.value,
                                      udid: udid, certificate: fpCert, readyGrappa: ready,
                                      rq: rq, rqSig: rqSig, log: log)
+        progress?(0.75)
         try AfcIO.writeFile(client: h.afc, path: "/AirFair/sync/afsync.rs", data: step3.rs, log: log)
         try AfcIO.writeFile(client: h.afc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig, log: log)
-        switch AtcHandshake.finishSync(connection: atc, cancelToken: CancelToken(), log: log) {
+        switch AtcHandshake.finishSync(connection: atc, cancelToken: cancelToken, log: log) {
         case .success: break
         case .failure(let f): throw NSError(domain: "LegacyTunnel", code: 15, userInfo: [NSLocalizedDescriptionKey: f.message])
         }
+        progress?(1.0)
         log(LD("classic ATC 首次授权完成"))
         return udid
     }

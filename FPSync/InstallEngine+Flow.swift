@@ -620,8 +620,8 @@ extension InstallEngine {
         progress(0.5)
         try checkCancelled()
 
-        let rq = try AfcIO.readFile(client: currentAfc, path: "/AirFair/sync/afsync.rq")
-        let rqSig = try AfcIO.readFile(client: currentAfc, path: "/AirFair/sync/afsync.rq.sig")
+        let rq = try AfcIO.readFile(client: afc, path: "/AirFair/sync/afsync.rq")
+        let rqSig = try AfcIO.readFile(client: afc, path: "/AirFair/sync/afsync.rq.sig")
         log(String(format: L("读取 afsync.rq=%d 字节，afsync.rq.sig=%d 字节"), Int(rq.count), Int(rqSig.count)))
         progress(0.65)
 
@@ -635,10 +635,10 @@ extension InstallEngine {
         progress(0.8)
 
         log(String(format: LD("开始写入 /AirFair/sync/afsync.rs（%d 字节）"), step3.rs.count))
-        try AfcIO.writeFile(client: currentAfc, path: "/AirFair/sync/afsync.rs", data: step3.rs, log: log)
+        try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs", data: step3.rs, log: log)
         log(LD("afsync.rs 写入完成"))
         log(String(format: LD("开始写入 /AirFair/sync/afsync.rs.sig（%d 字节）"), step3.rsSig.count))
-        try AfcIO.writeFile(client: currentAfc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig, log: log)
+        try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig, log: log)
         log(LD("afsync.rs.sig 写入完成"))
         log(LD("准备发送 FinishedSyncingMetadata"))
 

@@ -52,6 +52,10 @@ enum LegacySupport {
         "EscrowBag", "WiFiMACAddress", "UDID"
     ]
 
+    static func normalizeProgress(percent: UInt64) -> Double {
+        min(max(Double(percent) / 100.0, 0), 1)
+    }
+
     static func isMixedSelectorSet(_ selectors: Set<String>) -> Bool {
         selectors.contains("c1f2") && selectors.contains("a775")
     }

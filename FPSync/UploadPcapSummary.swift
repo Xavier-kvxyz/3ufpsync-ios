@@ -67,7 +67,6 @@ enum UploadPcapSummary {
 
         while offset + 16 <= bytes.count {
             let tsSec = leU32(bytes, offset)
-            let tsUsec = leU32(bytes, offset + 4)
             let inclLen = Int(leU32(bytes, offset + 8))
             offset += 16
             guard inclLen > 0, offset + inclLen <= bytes.count else { break }
@@ -75,7 +74,9 @@ enum UploadPcapSummary {
             offset += inclLen
             totalPackets += 1
             totalBytes += inclLen
-            let stamp = Double(tsSec) + Double(tsUsec) / 1_000_000
+            // jktcp writes `as_micros() % 1e9` into the pcap usec field, so it is
+            // not a real microsecond value; use whole seconds only.
+            let stamp = Double(tsSec)
             if firstTimestamp == nil { firstTimestamp = stamp }
             guard let tcp = parseTcp(packet: packet, time: stamp - (firstTimestamp ?? stamp)) else {
                 continue
@@ -102,10 +103,10 @@ enum UploadPcapSummary {
         var text = "总包 \(totalPackets) / \(megabytes(totalBytes))"
         text += "；主连接 \(senderText)→\(receiverText) 包 \(main.packetCount) / \(megabytes(main.byteCount))"
         text += "；数据段 \(dataSegments) 重传 \(main.retransmissions) 零窗口 \(peerZero) 末窗 \(peerWindow)"
-        text += "；跨度 \(String(format: "%.1f", totalSeconds))s"
+        text += "；跨度 \(String(format: "%.0f", totalSeconds))s"
         let tailText = main.tail.map { packet -> String in
             let arrow = packet.sourcePort == senderPort ? "→" : "←"
-            return "\(arrow)t\(String(format: "%.2f", packet.time)) len\(packet.payloadLength) seq\(packet.seq) ack\(packet.ack) win\(packet.window) \(flagText(packet.flags))"
+            return "\(arrow)t\(String(format: "%.0f", packet.time)) len\(packet.payloadLength) seq\(packet.seq) ack\(packet.ack) win\(packet.window) \(flagText(packet.flags))"
         }.joined(separator: " | ")
         text += "；末包 \(tailText)"
         return text

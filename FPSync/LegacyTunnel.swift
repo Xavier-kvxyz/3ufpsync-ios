@@ -285,15 +285,20 @@ final class LegacyTunnel {
             if !closed { AfcIO.close(handle: handle) }
             _ = AfcIO.remove(client: h.afc, path: remote)
         }
-        let fh = try FileHandle(forReadingFrom: ipaURL)
-        defer { try? fh.close() }
-        while true {
-            let chunk = try fh.read(upToCount: 128 * 1024) ?? Data()
-            if chunk.isEmpty { break }
-            try AfcIO.write(handle: handle, data: chunk)
+        do {
+            let fh = try FileHandle(forReadingFrom: ipaURL)
+            defer { try? fh.close() }
+            while true {
+                let chunk = try fh.read(upToCount: 128 * 1024) ?? Data()
+                if chunk.isEmpty { break }
+                try AfcIO.write(handle: handle, data: chunk)
+            }
+            AfcIO.close(handle: handle)
+            closed = true
+        } catch {
+            throw NSError(domain: "LegacyTunnel", code: 20,
+                          userInfo: [NSLocalizedDescriptionKey: "Legacy upload failed: \(error.localizedDescription)"])
         }
-        AfcIO.close(handle: handle)
-        closed = true
         log(String(format: LD("Legacy 上传完成：%@"), remote))
         var installError: UnsafeMutablePointer<IdeviceFfiError>?
         if let progress {

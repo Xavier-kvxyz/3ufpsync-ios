@@ -101,7 +101,7 @@ enum AfcIO {
             var offset = 0
             while offset < data.count {
                 try checkCancelled?()
-                let chunk = min(128 * 1024, data.count - offset)
+                let chunk = min(64 * 1024, data.count - offset)
                 if let err = afc_file_write(handle.file, base + offset, chunk) {
                     let detail = describe(err)
                     idevice_error_free(err)
@@ -124,12 +124,15 @@ enum AfcIO {
         }
     }
 
-    static func listDirectory(client: OpaquePointer, path: String) -> [String] {
+    /// Returns nil when the directory could not be listed (for example the
+    /// connection is already closed), so callers never mistake a failed listing
+    /// for an empty directory.
+    static func listDirectory(client: OpaquePointer, path: String) -> [String]? {
         var entries: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>? = nil
         var count = 0
         if let err = path.withCString({ afc_list_directory(client, $0, &entries, &count) }) {
             idevice_error_free(err)
-            return []
+            return nil
         }
         guard let entries else { return [] }
         defer {

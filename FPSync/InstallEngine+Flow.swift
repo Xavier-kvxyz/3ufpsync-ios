@@ -22,6 +22,72 @@ private struct DeviceInfo {
     var keyTypeSupportVersion: UInt64?
 }
 
+/// Closes the tunnel adapter when an AFC write makes no progress for `timeout`
+/// seconds. The FFI's global timeout only covers TCP connect, so without this
+/// a stalled `afc_file_write` blocks the upload stage forever.
+private final class UploadStallWatchdog {
+    private let lock = NSLock()
+    private let adapter: OpaquePointer
+    private let timeout: TimeInterval
+    private let group = DispatchGroup()
+    private var lastActivity = ProcessInfo.processInfo.systemUptime
+    private var sentBytes = 0
+    private var stopped = false
+    private var stalledAtBytes: Int?
+
+    init(adapter: OpaquePointer, timeout: TimeInterval) {
+        self.adapter = adapter
+        self.timeout = timeout
+    }
+
+    func start() {
+        group.enter()
+        let group = self.group
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            defer { group.leave() }
+            while true {
+                guard let self else { return }
+                self.lock.lock()
+                if self.stopped || self.stalledAtBytes != nil {
+                    self.lock.unlock()
+                    return
+                }
+                let idle = ProcessInfo.processInfo.systemUptime - self.lastActivity
+                let sent = self.sentBytes
+                if idle >= self.timeout {
+                    self.stalledAtBytes = sent
+                    self.lock.unlock()
+                    _ = adapter_close(self.adapter)
+                    return
+                }
+                self.lock.unlock()
+                usleep(100_000)
+            }
+        }
+    }
+
+    func noteProgress(_ sent: Int) {
+        lock.lock()
+        sentBytes = sent
+        lastActivity = ProcessInfo.processInfo.systemUptime
+        lock.unlock()
+    }
+
+    /// Stops watching and blocks until the watchdog thread exits.
+    func stop() {
+        lock.lock()
+        stopped = true
+        lock.unlock()
+        group.wait()
+    }
+
+    var stalledAt: Int? {
+        lock.lock()
+        defer { lock.unlock() }
+        return stalledAtBytes
+    }
+}
+
 extension InstallEngine {
     static func flowRun(configuration: Configuration, source: InstallSource,
                         cancelToken: CancelToken,
@@ -46,6 +112,11 @@ extension InstallEngine {
             onEvent(.finished(InstallReport(appName: appName, bundleIdentifier: bundleID,
                                             installed: false, message: message)))
         }
+
+        let uploadStallTimeout: TimeInterval = 10
+        var uploadWatchdog: UploadStallWatchdog?
+        var uploadTotalBytes = 0
+        defer { uploadWatchdog?.stop() }
 
         do {
             idevice_set_global_timeout(60)
@@ -273,7 +344,7 @@ extension InstallEngine {
             AfcIO.makeDirectory(client: afc, path: "/PublicStaging")
             // 固定文件名：先删掉上次异常退出可能留下的同名包，再上传。
             let stagingDir = "/PublicStaging"
-            let stagingEntries = AfcIO.listDirectory(client: afc, path: stagingDir)
+            let stagingEntries = AfcIO.listDirectory(client: afc, path: stagingDir) ?? []
             let staleStaging = stagingEntries.filter {
                 $0 == "fpsync-staging.ipa" || ($0.hasPrefix("fpsync-staging-") && $0.hasSuffix(".ipa"))
             }
@@ -290,12 +361,16 @@ extension InstallEngine {
             let remotePath = "/PublicStaging/fpsync-staging-\(UUID().uuidString.prefix(8)).ipa"
             log(String(format: LD("本次 staging：%@"), remotePath))
             defer {
+                let fileName = URL(fileURLWithPath: remotePath).lastPathComponent
                 let cleaned = AfcIO.remove(client: afc, path: remotePath)
-                let stillThere = !cleaned && AfcIO.listDirectory(client: afc, path: stagingDir).contains(URL(fileURLWithPath: remotePath).lastPathComponent)
-                switch LegacySupport.stagingCleanup(removeSucceeded: cleaned, stillExists: stillThere) {
-                case .removed: log(LD("清理本次 staging：成功"))
-                case .systemRemoved: log(LD("清理本次 staging：文件已由系统清理"))
-                case .failed: log(LD("清理本次 staging：失败（文件仍存在）"))
+                if cleaned {
+                    log(LD("清理本次 staging：成功"))
+                } else if let entries = AfcIO.listDirectory(client: afc, path: stagingDir) {
+                    log(LD(entries.contains(fileName)
+                           ? "清理本次 staging：失败（文件仍存在）"
+                           : "清理本次 staging：文件已由系统清理"))
+                } else {
+                    log(LD("清理本次 staging：未能确认（连接已断开）"))
                 }
             }
 
@@ -306,16 +381,27 @@ extension InstallEngine {
             let fileHandle = try FileHandle(forReadingFrom: ipaToInstall)
             defer { try? fileHandle.close() }
             let total = (try? ipaToInstall.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            uploadTotalBytes = total
             var sent = 0
             var lastLoggedMB = -1
             var lastProgressSent = 0
+            let watchdog = UploadStallWatchdog(adapter: adapter, timeout: uploadStallTimeout)
+            uploadWatchdog = watchdog
+            watchdog.start()
+            defer { watchdog.stop() }
             log(String(format: LD("开始上传：%d 字节 → %@"), Int(total), String(remotePath)))
             while true {
                 try checkCancelled()
-                let chunk = try fileHandle.read(upToCount: 128 * 1024) ?? Data()
+                let chunk = try fileHandle.read(upToCount: 64 * 1024) ?? Data()
                 if chunk.isEmpty { break }
+                let chunkStart = ProcessInfo.processInfo.systemUptime
                 try AfcIO.write(handle: writeHandle, data: chunk, checkCancelled: checkCancelled)
+                let chunkMs = Int((ProcessInfo.processInfo.systemUptime - chunkStart) * 1000)
+                if chunkMs >= 500 {
+                    log(String(format: L("写入偏移 %d 耗时 %d ms"), Int(sent), Int(chunkMs)))
+                }
                 sent += chunk.count
+                watchdog.noteProgress(sent)
                 if total > 0, sent - lastProgressSent >= 256 * 1024 || sent == total {
                     lastProgressSent = sent
                     onEvent(.progress(min(1, Double(sent) / Double(total))))
@@ -379,10 +465,20 @@ extension InstallEngine {
                                                 ? String(format: L("%@ 已安装，已跳过重复安装"), appName)
                                                 : String(format: L("%@ 已安装"), appName))))
         } catch {
-            if !(error is InstallFailure) || (error as? InstallFailure)?.message != L("已取消") {
-                log(String(format: L("阶段 %d 出错：%@"), Int(stage.rawValue), String(error.localizedDescription)))
+            var reported: Error = error
+            if stage == .upload, let stalledAt = uploadWatchdog?.stalledAt {
+                reported = InstallFailure(message: String(format: L("上传在 %d / %d 字节处 %d 秒无响应"),
+                                                          Int(stalledAt), Int(uploadTotalBytes), Int(uploadStallTimeout)))
+            } else if cancelToken.isCancelled,
+                      (error as? LocalizedError)?.errorDescription != L("已取消") {
+                // Cancelling closes the adapter, which makes the blocked AFC
+                // write fail with BrokenPipe. Report it as a plain cancel.
+                reported = InstallFailure(message: L("已取消"))
             }
-            finishFailure(error)
+            if !(reported is InstallFailure) || (reported as? InstallFailure)?.message != L("已取消") {
+                log(String(format: L("阶段 %d 出错：%@"), Int(stage.rawValue), String(reported.localizedDescription)))
+            }
+            finishFailure(reported)
         }
     }
 

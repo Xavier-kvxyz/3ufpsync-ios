@@ -45,6 +45,9 @@ enum L10n {
 
     private static let translations: [String: [String: String]] = [
         "zh-Hant": [
+            "上传在 %d / %d 字节处 %d 秒无响应": "上傳在 %d / %d 位元組處 %d 秒無回應",
+            "写入偏移 %d 耗时 %d ms": "寫入偏移 %d 耗時 %d ms",
+            "清理本次 staging：未能确认（连接已断开）": "清理本次 staging：無法確認（連線已中斷）",
             "源凭证": "來源憑證",
             "源 FairPlay 凭证": "來源 FairPlay 憑證",
             "32 位十六进制": "32 位十六進位",
@@ -523,6 +526,9 @@ enum L10n {
             "未连接": "未連線",
         ],
         "en": [
+            "上传在 %d / %d 字节处 %d 秒无响应": "Upload stalled at %d / %d bytes for %d seconds with no response",
+            "写入偏移 %d 耗时 %d ms": "Write at offset %d took %d ms",
+            "清理本次 staging：未能确认（连接已断开）": "Staging cleanup: could not confirm (connection closed)",
             "源凭证": "Source credential",
             "源 FairPlay 凭证": "Source FairPlay credential",
             "32 位十六进制": "32 hex characters",
@@ -1001,6 +1007,9 @@ enum L10n {
             "未连接": "Not connected",
         ],
         "ja": [
+            "上传在 %d / %d 字节处 %d 秒无响应": "%d / %d バイトの位置で %d 秒間アップロードの応答がありません",
+            "写入偏移 %d 耗时 %d ms": "オフセット %d の書き込みに %d ms かかりました",
+            "清理本次 staging：未能确认（连接已断开）": "今回の staging の清理：確認できません（接続が切断されました）",
             "源凭证": "ソース認証情報",
             "源 FairPlay 凭证": "ソース FairPlay 認証情報",
             "32 位十六进制": "32 桁の 16 進数",
@@ -1479,6 +1488,9 @@ enum L10n {
             "未连接": "未接続",
         ],
         "ko": [
+            "上传在 %d / %d 字节处 %d 秒无响应": "%d / %d 바이트 지점에서 %d초 동안 업로드 응답이 없습니다",
+            "写入偏移 %d 耗时 %d ms": "오프셋 %d 쓰기에 %d ms 걸렸습니다",
+            "清理本次 staging：未能确认（连接已断开）": "이번 staging 정리: 확인 불가(연결이 끊어짐)",
             "源凭证": "소스 자격 증명",
             "源 FairPlay 凭证": "소스 FairPlay 자격 증명",
             "32 位十六进制": "32자리 16진수",
@@ -1957,6 +1969,9 @@ enum L10n {
             "未连接": "연결되지 않음",
         ],
         "es": [
+            "上传在 %d / %d 字节处 %d 秒无响应": "La subida no responde en %d / %d bytes durante %d segundos",
+            "写入偏移 %d 耗时 %d ms": "La escritura en el desplazamiento %d tardó %d ms",
+            "清理本次 staging：未能确认（连接已断开）": "Limpieza del staging: no se pudo confirmar (conexión cerrada)",
             "源凭证": "Credencial de origen",
             "源 FairPlay 凭证": "Credencial FairPlay de origen",
             "32 位十六进制": "32 caracteres hexadecimales",
@@ -2435,6 +2450,9 @@ enum L10n {
             "未连接": "No conectado",
         ],
         "ar": [
+            "上传在 %d / %d 字节处 %d 秒无响应": "توقف الرفع عند %d / %d بايت لمدة %d ثانية دون استجابة",
+            "写入偏移 %d 耗时 %d ms": "استغرقت الكتابة عند الإزاحة %d مقدار %d ms",
+            "清理本次 staging：未能确认（连接已断开）": "تنظيف staging: تعذّر التأكيد (انقطع الاتصال)",
             "源凭证": "بيانات اعتماد المصدر",
             "源 FairPlay 凭证": "بيانات اعتماد FairPlay للمصدر",
             "32 位十六进制": "32 خانة سداسية عشرية",

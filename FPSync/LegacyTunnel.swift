@@ -57,12 +57,7 @@ final class LegacyTunnel {
     }
 
     static func classicPairingData(from data: Data) -> Data {
-        guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
-              let dict = plist as? [String: Any] else { return data }
-        let filtered = dict.filter { classicKeys.contains($0.key) }
-        guard filtered.count == classicKeys.count,
-              let merged = try? PropertyListSerialization.data(fromPropertyList: filtered, format: .xml, options: 0) else { return data }
-        return merged
+        LegacySupport.classicPairingData(from: data)
     }
 
     /// Classic lockdown path is isolated to iOS 15/16. iOS 17/18/26/27

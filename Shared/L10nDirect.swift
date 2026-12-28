@@ -4,6 +4,7 @@ import Foundation
 enum L10nDirect {
     private static let table: [String: [String: String]] = [
         "zh-Hant": [
+            "%@ 网络错误（%@）：%@": "%@ 網路錯誤（%@）：%@",
             "classic 安装失败，重建会话重试：%@": "classic 安裝失敗，重建連線重試：%@",
             "classic ATC 授权完成：%@": "classic ATC 授權完成：%@",
             "classic ATC 首次授权完成": "classic ATC 首次授權完成",
@@ -92,6 +93,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "開始上傳：%d 位元組 → %@",
         ],
         "en": [
+            "%@ 网络错误（%@）：%@": "%@ network error (%@): %@",
             "classic 安装失败，重建会话重试：%@": "Classic install failed; rebuilding session and retrying: %@",
             "classic ATC 授权完成：%@": "Classic ATC authorization complete: %@",
             "classic ATC 首次授权完成": "Classic ATC first authorization complete",
@@ -180,6 +182,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "Upload started: %d bytes → %@",
         ],
         "ja": [
+            "%@ 网络错误（%@）：%@": "%@ ネットワークエラー（%@）：%@",
             "classic 安装失败，重建会话重试：%@": "classic インストール失敗、セッション再構築で再試行：%@",
             "classic ATC 授权完成：%@": "classic ATC 認証完了：%@",
             "classic ATC 首次授权完成": "classic ATC 初回認証完了",
@@ -268,6 +271,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "アップロード開始：%d バイト → %@",
         ],
         "ko": [
+            "%@ 网络错误（%@）：%@": "%@ 네트워크 오류(%@): %@",
             "classic 安装失败，重建会话重试：%@": "classic 설치 실패, 세션 재구성 후 재시도: %@",
             "classic ATC 授权完成：%@": "classic ATC 인증 완료: %@",
             "classic ATC 首次授权完成": "classic ATC 최초 인증 완료",
@@ -356,6 +360,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "업로드 시작: %d바이트 → %@",
         ],
         "es": [
+            "%@ 网络错误（%@）：%@": "%@ error de red (%@): %@",
             "classic 安装失败，重建会话重试：%@": "Instalación classic fallida; recreando sesión y reintentando: %@",
             "classic ATC 授权完成：%@": "Autorización classic ATC completa: %@",
             "classic ATC 首次授权完成": "Primera autorización classic ATC completa",
@@ -444,6 +449,7 @@ enum L10nDirect {
             "开始上传：%d 字节 → %@": "Subida iniciada: %d bytes → %@",
         ],
         "ar": [
+            "%@ 网络错误（%@）：%@": "%@ خطأ شبكة (%@): %@",
             "classic 安装失败，重建会话重试：%@": "فشل تثبيت classic؛ إعادة بناء الجلسة وإعادة المحاولة: %@",
             "classic ATC 授权完成：%@": "اكتمل تفويض classic ATC: %@",
             "classic ATC 首次授权完成": "اكتمل أول تفويض classic ATC",

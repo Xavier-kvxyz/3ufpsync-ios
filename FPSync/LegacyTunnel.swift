@@ -155,6 +155,24 @@ final class LegacyTunnel {
                        devices: devices, fds: fds)
     }
 
+    static func startATCConnection(handles: Handles, host: String, pairingData: Data,
+                                   log: @escaping (String) -> Void) throws -> AtcConnection {
+        var port: UInt16 = 0
+        var tls = false
+        var err: UnsafeMutablePointer<IdeviceFfiError>?
+        "com.apple.atc".withCString { err = lockdownd_start_service(handles.lockdownd, $0, &port, &tls) }
+        if let err = take(err, "启动 com.apple.atc 失败") { throw err }
+        if tls {
+            log("classic ATC 使用 TLS")
+            return try LegacyTLS.connect(host: host, port: port, pairingData: pairingData, log: log)
+        }
+        guard let fd = connectFD(host: host, port: port) else {
+            throw NSError(domain: "LegacyTunnel", code: 11,
+                          userInfo: [NSLocalizedDescriptionKey: "无法连接 com.apple.atc 端口 \(port)"])
+        }
+        return AtcConnection(socket: fd, log: log)
+    }
+
     /// Starts the legacy ATC service and returns a plain TCP socket suitable
     /// for `AtcConnection(socket:log:)`.
     static func startATCSocket(handles: Handles, host: String) throws -> Int32 {
@@ -232,8 +250,8 @@ final class LegacyTunnel {
         let client = ThreeUClient(server: provider == .i4 ? .i4 : .threeU)
         let step2 = try client.step2(udid: udid, log: log)
         progress?(0.25)
-        let atcFD = try startATCSocket(handles: h, host: host)
-        let atc = AtcConnection(socket: atcFD, log: log)
+        let atc = try startATCConnection(handles: h, host: host,
+                                         pairingData: pairingData, log: log)
         let result = AtcHandshake.run(connection: atc, grappa: step2.grappa, timeout: 30,
                                       cancelToken: cancelToken, rsdCheckinLabel: "3uFPSync", log: log)
         let outcome: AtcHandshake.Outcome

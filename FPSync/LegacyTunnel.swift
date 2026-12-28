@@ -10,7 +10,7 @@ private final class LegacyInstallProgressBox {
 private func legacyInstallProgressCallback(_ value: UInt64, _ context: UnsafeMutableRawPointer?) {
     guard let context else { return }
     let box = Unmanaged<LegacyInstallProgressBox>.fromOpaque(context).takeUnretainedValue()
-    box.progress(min(max(Double(value) / 100.0, 0), 1))
+    box.progress(LegacySupport.normalizeProgress(percent: value))
 }
 
 /// iOS 15/16 loopback path: classic lockdownd over 10.7.0.1:62078, then

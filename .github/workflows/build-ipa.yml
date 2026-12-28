@@ -6,9 +6,20 @@ permissions:
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Build idevice FFI with jktcp nudge
+        run: |
+          set -e
+          rustup target add aarch64-apple-ios
+          rm -rf /tmp/idevice-src
+          git clone --depth 1 https://github.com/jkcoxson/idevice /tmp/idevice-src
+          cd /tmp/idevice-src
+          printf '\n[patch.crates-io]\njktcp = { path = "%s/Vendor/jktcp-0.1.8" }\n' "$GITHUB_WORKSPACE" >> Cargo.toml
+          cargo build --release -p idevice-ffi --target aarch64-apple-ios
+          cp target/aarch64-apple-ios/release/libidevice_ffi.a "$GITHUB_WORKSPACE/Vendor/IDevice.xcframework/ios-arm64/libidevice_ffi.a"
+          ls -l "$GITHUB_WORKSPACE/Vendor/IDevice.xcframework/ios-arm64/libidevice_ffi.a"
       - name: Select Xcode 27.3
         run: |
           set -e

@@ -77,6 +77,17 @@ enum LegacySupport {
         major == 15 || major == 16
     }
 
+    /// The VPN-free direct route (ldprobe lo0-bound socket to the device's own
+    /// lockdownd + CoreDeviceProxy/RSD) is only known to work on iOS 26.4+.
+    static func supportsDirectTunnel(major: Int, minor: Int) -> Bool {
+        major > 26 || (major == 26 && minor >= 4)
+    }
+
+    static var isDirectTunnelSupported: Bool {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return supportsDirectTunnel(major: version.majorVersion, minor: version.minorVersion)
+    }
+
     /// Installation errors that mean the device keybag does not match this
     /// IPA (stale or missing FairPlay authorization): run the online
     /// authorization sync once and retry.

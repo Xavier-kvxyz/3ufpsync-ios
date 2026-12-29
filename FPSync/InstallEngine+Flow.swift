@@ -157,23 +157,32 @@ extension InstallEngine {
                 // Classic/composite pairing file: try the VPN-free direct lockdown
                 // route first. It uses Wi-Fi or the Personal Hotspot bridge and
                 // needs no LocalDevVPN. RPPairing files skip this branch.
+                // The ldprobe/CoreDeviceProxy direct route only works on
+                // iOS 26.4+; older systems need remote pairing + loopback, so a
+                // classic-only pairing file has no route there.
                 if configuration.pairingKind.hasLockdown {
-                    stageEvent(.prepare, L("正在建立配对隧道…"))
-                    log(LD("配对方式=直连（免 VPN）"))
-                    do {
-                        let direct = try DirectTunnel.open(pairingData: configuration.pairingData, log: log)
-                        adapter = direct.adapter
-                        handshake = direct.handshake
-                        directHeartbeat = direct.heartbeat
-                        tunnelDescription = "直连（免 VPN）"
-                        log(LD("直连配对隧道与 RSD 握手已建立"))
-                    } catch {
-                        log(String(format: LD("直连配对失败：%@"), error.localizedDescription))
-                        if !configuration.pairingKind.hasRPPairing {
-                            log(LD("直连失败且配对文件无 RPPairing，不回退"))
-                            throw InstallFailure(message: error.localizedDescription)
+                    if LegacySupport.isDirectTunnelSupported {
+                        stageEvent(.prepare, L("正在建立配对隧道…"))
+                        log(LD("配对方式=直连（免 VPN）"))
+                        do {
+                            let direct = try DirectTunnel.open(pairingData: configuration.pairingData, log: log)
+                            adapter = direct.adapter
+                            handshake = direct.handshake
+                            directHeartbeat = direct.heartbeat
+                            tunnelDescription = "直连（免 VPN）"
+                            log(LD("直连配对隧道与 RSD 握手已建立"))
+                        } catch {
+                            log(String(format: LD("直连配对失败：%@"), error.localizedDescription))
+                            if !configuration.pairingKind.hasRPPairing {
+                                log(LD("直连失败且配对文件无 RPPairing，不回退"))
+                                throw InstallFailure(message: error.localizedDescription)
+                            }
+                            log(LD("直连失败，回退到远程配对 / 内置回环"))
                         }
-                        log(LD("直连失败，回退到远程配对 / 内置回环"))
+                    } else if configuration.pairingKind.hasRPPairing {
+                        log(LD("当前系统不支持免 VPN 直连，改用远程配对 / 回环"))
+                    } else {
+                        throw InstallFailure(message: L("安装需要远程配对（或 iOS 27 无线配对）记录；传统 lockdown 配对不支持完整授权流程"))
                     }
                 }
 

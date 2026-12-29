@@ -63,8 +63,9 @@ enum LegacyTLS {
             kCFStreamSSLIsServer: kCFBooleanFalse as Any,
             kCFStreamSSLValidatesCertificateChain: kCFBooleanFalse as Any,
         ]
-        CFReadStreamSetProperty(readStream, kCFStreamPropertySSLSettings, settings as CFDictionary)
-        CFWriteStreamSetProperty(writeStream, kCFStreamPropertySSLSettings, settings as CFDictionary)
+        let sslKey = CFStreamPropertyKey(rawValue: kCFStreamPropertySSLSettings as String)
+        CFReadStreamSetProperty(readStream, sslKey, settings as CFDictionary)
+        CFWriteStreamSetProperty(writeStream, sslKey, settings as CFDictionary)
 
         guard CFReadStreamOpen(readStream), CFWriteStreamOpen(writeStream) else {
             CFReadStreamClose(readStream)

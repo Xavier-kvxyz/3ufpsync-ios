@@ -4,7 +4,7 @@
 > **The iOS 15/16 classic first-time authorisation and TLS ATC paths are still not verified on real devices (this fix is based on the issue #16 log and a code-path review).**
 > Please report issues at: https://github.com/soci-art/3uFPSync-iOS/issues
 
-# 3uFPSync-iOS v1.1.0 (build 2)
+# 3uFPSync-iOS v1.1.0
 
 ## Fixes
 
@@ -24,7 +24,6 @@
 
 ### Other
 - Authorization state (first authorization time) stays in the Keychain per provider (3u / i4); uninstall, reinstall, or changing/clearing the pairing file does not clear it
-- Build number bumped to 2 (version stays 1.1.0)
 
 ## Compatibility
 
@@ -42,5 +41,5 @@
 
 ## Checksum
 
-SHA-256 (`3uFPSync-iOS-1.1.0-unsigned.ipa`, build 2):
+SHA-256 (`3uFPSync-iOS-1.1.0-unsigned.ipa`):
 `541a2833b5d21d0a7b580ccad0c23120d9a5375408a71b494e44949125f3e721`

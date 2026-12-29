@@ -748,6 +748,11 @@ extension InstallEngine {
             authorizedUDID = udid
             if cancelToken.isCancelled { throw InstallFailure(message: L("已取消")) }
             _ = try runClassicInstall()
+        } catch {
+            // A cancel aborts the classic sockets mid-transfer; report "已取消"
+            // instead of the raw socket/AFC error (same as the RSD path).
+            if cancelToken.isCancelled { throw InstallFailure(message: L("已取消")) }
+            throw error
         }
         if configuration.skipAuthorization, let udid = authorizedUDID {
             // Install skipped online authorization; record the UDID so the UI

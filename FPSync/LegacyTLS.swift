@@ -71,6 +71,11 @@ enum LegacyTLS {
             connection.cancel()
             throw NSError(domain: "LegacyTLS", code: 9, userInfo: [NSLocalizedDescriptionKey: "TLS ATC 连接失败"])
         }
+        // Reads must outlast the ATC handshake deadline (30 s): an idle device is
+        // then reported by the ConnectionWatchdog, not by a premature empty read
+        // (which used to look like "no more data" after 8 s).
+        let readTimeout: TimeInterval = 25
+        let writeTimeout: TimeInterval = 15
         let channel = AtcConnection(
             readChunk: {
                 let s = DispatchSemaphore(value: 0)
@@ -78,7 +83,7 @@ enum LegacyTLS {
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, _, _ in
                     out = data; s.signal()
                 }
-                if s.wait(timeout: .now() + 8) == .timedOut { return nil }
+                if s.wait(timeout: .now() + readTimeout) == .timedOut { return nil }
                 return out
             },
             writeChunk: { data in
@@ -88,7 +93,7 @@ enum LegacyTLS {
                     if let err { errText = "\(err)" }
                     s.signal()
                 })
-                if s.wait(timeout: .now() + 8) == .timedOut { return "TLS send timeout" }
+                if s.wait(timeout: .now() + writeTimeout) == .timedOut { return "TLS send timeout" }
                 return errText
             },
             closeTransport: { connection.cancel() },

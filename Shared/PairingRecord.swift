@@ -77,6 +77,17 @@ enum LegacySupport {
         major == 15 || major == 16
     }
 
+    /// Installation errors that mean the device keybag does not match this
+    /// IPA (stale or missing FairPlay authorization): run the online
+    /// authorization sync once and retry.
+    static func isKeybagMismatchMessage(_ message: String) -> Bool {
+        let lower = message.lowercased()
+        return lower.contains("keybag") || lower.contains("matching key")
+            || lower.contains("fairplay") || lower.contains("e8008018")
+            || lower.contains("applicationverificationfailed")
+            || lower.contains("code signature")
+    }
+
     static func classicPairingData(from data: Data) -> Data {
         guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
               let dict = plist as? [String: Any] else { return data }

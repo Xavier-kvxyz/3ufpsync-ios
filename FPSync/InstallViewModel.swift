@@ -131,18 +131,23 @@ final class InstallViewModel: ObservableObject {
     // MARK: - Derived state
 
     var hasPairing: Bool { pairingKind != nil && pairingData != nil }
+    /// The VPN-free direct route drives CoreDeviceProxy/RSD, which only exists
+    /// from iOS 17; iOS 15/16 must use the classic lockdown loopback path.
+    var isLegacyOSDevice: Bool { LegacyTunnel.isLegacyOS }
     var hasDirectPairing: Bool { pairingKind?.hasLockdown == true }
     var hasDirectCandidate: Bool { !DirectLockdownTransport.candidates().isEmpty }
-    var isDirectReady: Bool { hasDirectPairing && hasDirectCandidate }
+    var isDirectReady: Bool { hasDirectPairing && hasDirectCandidate && !isLegacyOSDevice }
     var directStatusText: String {
         guard hasPairing else { return LD("免 VPN · 未配对") }
         guard hasDirectPairing else { return LD("免 VPN · 需要复合配对") }
+        if isLegacyOSDevice { return LD("iOS 15/16 · 需开启回环") }
         guard hasDirectCandidate else { return LD("免 VPN · 等待 Wi-Fi/热点") }
         return LD("免 VPN · 就绪")
     }
     var directGuidance: String {
         guard hasPairing else { return LD("导入配对文件后，这里会检测免 VPN 直连是否就绪。") }
         guard hasDirectPairing else { return LD("当前配对不支持直连；请导入传统或复合配对文件。") }
+        if isLegacyOSDevice { return LD("iOS 15/16 走 classic 回环路径：请开启内置回环或 LocalDevVPN，并连接 Wi-Fi。") }
         guard hasDirectCandidate else { return LD("未检测到 Wi-Fi 或个人热点；连接后即可免 VPN 直连。") }
         return LD("已检测到 Wi-Fi/热点，安装时会优先使用免 VPN 直连。")
     }

@@ -351,6 +351,14 @@ expect(LegacySupport.normalizeProgress(percent: 50) == 0.5, "progress 50% maps t
 expect(LegacySupport.normalizeProgress(percent: 150) == 1, "progress over 100% clamps to 1")
 expect(LegacySupport.atcTransport(usesTLS: true) == .tls, "TLS ATC chooses TLS transport")
 expect(LegacySupport.atcTransport(usesTLS: false) == .plain, "plain ATC chooses socket transport")
+expect(LegacySupport.isKeybagMismatchMessage("classic installation_proxy 安装失败：code=1 0xE8008018"),
+       "e8008018 install error is a keybag mismatch")
+expect(LegacySupport.isKeybagMismatchMessage("Install failed: ApplicationVerificationFailed"),
+       "ApplicationVerificationFailed is a keybag mismatch")
+expect(LegacySupport.isKeybagMismatchMessage("Failed to verify code signature of /var/..."),
+       "code signature verification failure is a keybag mismatch")
+expect(!LegacySupport.isKeybagMismatchMessage("Legacy upload failed: write timed out"),
+       "upload failure is not a keybag mismatch")
 var abortCount = 0
 let token = CancelToken()
 token.setAbortHandler { abortCount += 1 }

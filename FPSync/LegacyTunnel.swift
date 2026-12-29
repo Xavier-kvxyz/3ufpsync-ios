@@ -33,7 +33,12 @@ final class LegacyTunnel {
                        userInfo: [NSLocalizedDescriptionKey: "\(what)：\(detail)"])
     }
 
-    private static func connectFD(host: String, port: UInt16) -> Int32? {
+    /// Opens a TCP connection to the device's lockdownd/service port.
+    /// `timeoutSeconds` bounds the blocking recv/send of raw sockets we read in
+    /// Swift (plain-text classic ATC); idevice-based handles dup the fd and run
+    /// non-blocking on their own runtime. 3 s was too tight for ATC replies.
+    private static func connectFD(host: String, port: UInt16,
+                                  timeoutSeconds: Int = 10) -> Int32? {
         var hints = addrinfo(ai_flags: 0, ai_family: AF_INET, ai_socktype: SOCK_STREAM,
                              ai_protocol: 0, ai_addrlen: 0,
                              ai_canonname: nil, ai_addr: nil, ai_next: nil)
@@ -45,7 +50,7 @@ final class LegacyTunnel {
         while let info = current {
             let fd = socket(info.pointee.ai_family, info.pointee.ai_socktype, info.pointee.ai_protocol)
             if fd >= 0 {
-                var timeout = timeval(tv_sec: 3, tv_usec: 0)
+                var timeout = timeval(tv_sec: timeoutSeconds, tv_usec: 0)
                 setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
                 setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
                 if connect(fd, info.pointee.ai_addr, info.pointee.ai_addrlen) == 0 { return fd }
@@ -255,8 +260,12 @@ final class LegacyTunnel {
         progress?(0.25)
         let atc = try startATCConnection(handles: h, host: host,
                                          pairingData: pairingData, log: log)
+        defer { atc.close() }
+        // Classic com.apple.atc speaks the ATC plist protocol straight away:
+        // no RSDCheckin (that is only for the iOS 17+ .shim.remote service;
+        // sending one here desyncs the little-endian ATC framing).
         let result = AtcHandshake.run(connection: atc, grappa: step2.grappa, timeout: 30,
-                                      cancelToken: cancelToken, rsdCheckinLabel: "3uFPSync", log: log)
+                                      cancelToken: cancelToken, rsdCheckinLabel: nil, log: log)
         let outcome: AtcHandshake.Outcome
         switch result {
         case .success(let v): outcome = v
@@ -284,10 +293,12 @@ final class LegacyTunnel {
     }
 
     /// Uploads and installs one IPA through classic AFC/installation_proxy.
+    /// Returns the device UDID read from the same lockdown session.
+    @discardableResult
     static func install(host: String, pairingData: Data, ipaURL: URL,
                         progress: ((Double) -> Void)? = nil,
                         cancelToken: CancelToken? = nil,
-                        log: @escaping (String) -> Void) throws {
+                        log: @escaping (String) -> Void) throws -> String? {
         let h = try open(host: host, pairingData: pairingData, log: log)
         cancelToken?.setAbortHandler { for fd in h.fds { shutdown(fd, SHUT_RDWR) } }
         defer {
@@ -348,5 +359,6 @@ final class LegacyTunnel {
                           userInfo: [NSLocalizedDescriptionKey: "classic installation_proxy 安装失败：\(detail)"])
         }
         log(LD("Legacy classic 安装完成"))
+        return stringValue(h, "UniqueDeviceID")
     }
 }

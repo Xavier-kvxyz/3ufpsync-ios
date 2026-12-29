@@ -675,7 +675,12 @@ extension InstallEngine {
                                                   bundleID: inout String?) throws {
         let log: (String) -> Void = { onEvent(.log($0)) }
         var authorizedUDID: String?
-        if !configuration.skipAuthorization {
+        if configuration.skipAuthorization {
+            // Already authorized: the offline install uses the device keybag and
+            // skips step2 / ATC / step3 (same as the RSD path).
+            onEvent(.stage(.authorize, L("使用已保存的设备授权")))
+            log(String(format: LD("已授权，跳过 step2 / ATC / step3 在线认证（授权服务=%@）"), configuration.authProvider.displayName))
+        } else {
             onEvent(.stage(.authorize, LD("正在验证设备授权…")))
             let udid = try LegacyTunnel.authorize(host: configuration.peerIP,
                                                   pairingData: configuration.pairingData,

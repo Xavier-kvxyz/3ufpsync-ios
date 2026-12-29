@@ -37,28 +37,20 @@ final class LegacyTunnel {
     /// `timeoutSeconds` bounds the blocking recv/send of raw sockets we read in
     /// Swift (plain-text classic ATC); idevice-based handles dup the fd and run
     /// non-blocking on their own runtime. 3 s was too tight for ATC replies.
+    /// The connect itself is bounded by `connectTimeout` and goes through
+    /// `LoopbackRoute`: on iOS 15/16 the system may route the loopback peer out
+    /// of Wi-Fi instead of the utun, so the socket is bound to the tunnel.
     private static func connectFD(host: String, port: UInt16,
-                                  timeoutSeconds: Int = 10) -> Int32? {
-        var hints = addrinfo(ai_flags: 0, ai_family: AF_INET, ai_socktype: SOCK_STREAM,
-                             ai_protocol: 0, ai_addrlen: 0,
-                             ai_canonname: nil, ai_addr: nil, ai_next: nil)
-        var result: UnsafeMutablePointer<addrinfo>?
-        let gai = host.withCString { getaddrinfo($0, String(port), &hints, &result) }
-        guard gai == 0, let first = result else { return nil }
-        defer { freeaddrinfo(first) }
-        var current: UnsafeMutablePointer<addrinfo>? = first
-        while let info = current {
-            let fd = socket(info.pointee.ai_family, info.pointee.ai_socktype, info.pointee.ai_protocol)
-            if fd >= 0 {
-                var timeout = timeval(tv_sec: timeoutSeconds, tv_usec: 0)
-                setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
-                setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
-                if connect(fd, info.pointee.ai_addr, info.pointee.ai_addrlen) == 0 { return fd }
-                close(fd)
-            }
-            current = info.pointee.ai_next
+                                  timeoutSeconds: Int = 10,
+                                  connectTimeout: TimeInterval = 4) -> Int32? {
+        guard let opened = LoopbackRoute.openConnection(host: host, port: port, timeout: connectTimeout) else {
+            return nil
         }
-        return nil
+        let fd = opened.fd
+        var timeout = timeval(tv_sec: timeoutSeconds, tv_usec: 0)
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+        return fd
     }
 
     static func classicPairingData(from data: Data) -> Data {

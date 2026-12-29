@@ -52,6 +52,11 @@ enum LegacyTLS {
         let tcp = NWProtocolTCP.Options()
         tcp.connectionTimeout = 5
         let params = NWParameters(tls: options, tcp: tcp)
+        // Same loopback peer as the classic sockets: use the utun that already
+        // reached it, in case the system routes 10.7.0.1 through Wi-Fi.
+        if let interface = LoopbackRoute.preferredInterface() {
+            params.requiredInterface = NWInterface(name: interface.name, type: .other)
+        }
         guard let nwPort = NWEndpoint.Port(rawValue: port) else {
             throw NSError(domain: "LegacyTLS", code: 8, userInfo: [NSLocalizedDescriptionKey: "无效端口"])
         }

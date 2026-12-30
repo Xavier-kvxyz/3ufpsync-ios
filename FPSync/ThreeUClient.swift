@@ -25,8 +25,12 @@ final class ThreeUClient {
         case i4
         var url: URL {
             switch self {
-            case .threeU: return URL(string: "https://a2-s.3u.com?pc_vs=9.01.010")!
-            case .i4: return URL(string: "https://a2-s.i4.cn?pc_vs=9.01.010")!
+            // pc_vs is the client version the AirFair server branches on. With
+            // 9.01.010 both endpoints answer a 12-byte header-only Pack (no
+            // value/Grappa -> "响应包被截断"); 9.0.0.0 still returns the full
+            // step-2 payload (verified 2026-12-30 on a2-s.i4.cn).
+            case .threeU: return URL(string: "https://a2-s.3u.com?pc_vs=9.0.0.0")!
+            case .i4: return URL(string: "https://a2-s.i4.cn?pc_vs=9.0.0.0")!
             }
         }
     }

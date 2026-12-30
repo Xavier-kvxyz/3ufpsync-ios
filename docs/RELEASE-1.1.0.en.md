@@ -2,6 +2,7 @@
 
 > [!WARNING]
 > **The iOS 15/16 classic first-time authorisation and TLS ATC paths are still not verified on real devices (this fix is based on the issue #16 log and a code-path review).**
+> If you run into problems on iOS 15/16, please update to the [pre-release](https://github.com/soci-art/3uFPSync-iOS/releases/tag/v1.1.0-build7).
 > Please report issues at: https://github.com/soci-art/3uFPSync-iOS/issues
 
 # 3uFPSync-iOS v1.1.0
@@ -16,7 +17,7 @@
 - Offline install after authorization: skips online authorization and shows the "use saved device authorization" stage / skip log, same as the RSD path
 - Classic ATC TLS read/write waits raised to 25 s / 15 s (was 8 s) so timeouts are reported by the 30 s watchdog; plain ATC recv timeout 3 s → 10 s
 - Fixed classic ATC connections and AFC sockets not being closed
-- Cancelling an install now reports "已取消" instead of the raw socket / AFC error
+- Cancelling an install now reports "Canceled" instead of the raw socket / AFC error
 
 ### VPN-free direct mode
 - VPN-free direct mode (ldprobe + CoreDeviceProxy) is now limited to iOS 26.4+; on iOS 17–26.3 composite pairing files go straight to remote pairing + loopback, and a classic-only file reports the "remote pairing required" message

@@ -255,6 +255,7 @@ final class LegacyTunnel {
         let fpCert = dataValue(h, "FairPlayCertificate", domain: "com.apple.mobile.iTunes") ?? Data()
         let fpType = UInt32(uintValue(h, "FairPlayDeviceType", domain: "com.apple.mobile.iTunes") ?? 0)
         let keyType = UInt32(uintValue(h, "KeyTypeSupportVersion", domain: "com.apple.mobile.iTunes") ?? 0)
+        log(String(format: "classic FairPlay 证书 %d 字节 设备类型 %d KeyType %d", Int(fpCert.count), Int(fpType), Int(keyType)))
         let client = ThreeUClient(server: provider == .i4 ? .i4 : .threeU)
         let step2 = try client.step2(udid: udid, log: log)
         progress?(0.25)
@@ -298,6 +299,7 @@ final class LegacyTunnel {
     static func install(host: String, pairingData: Data, ipaURL: URL,
                         progress: ((Double) -> Void)? = nil,
                         cancelToken: CancelToken? = nil,
+                        installTimeout: TimeInterval = 180,
                         log: @escaping (String) -> Void) throws -> String? {
         let h = try open(host: host, pairingData: pairingData, log: log)
         cancelToken?.setAbortHandler { for fd in h.fds { shutdown(fd, SHUT_RDWR) } }
@@ -332,6 +334,16 @@ final class LegacyTunnel {
                           userInfo: [NSLocalizedDescriptionKey: "Legacy upload failed: \(error.localizedDescription)"])
         }
         log(String(format: LD("Legacy 上传完成：%@"), remote))
+        // The blocking installation_proxy call has no timeout of its own: if
+        // installd never answers it hangs forever. Shut the sockets down after
+        // `installTimeout` so the FFI call returns and we can report it.
+        let installDeadline = ProcessInfo.processInfo.systemUptime + installTimeout
+        let installTimeoutWork = DispatchWorkItem { [fds = h.fds] in
+            for fd in fds { shutdown(fd, SHUT_RDWR) }
+        }
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + installTimeout,
+                                                       execute: installTimeoutWork)
+        defer { installTimeoutWork.cancel() }
         var installError: UnsafeMutablePointer<IdeviceFfiError>?
         if let progress {
             var lastBucket = -1
@@ -354,8 +366,18 @@ final class LegacyTunnel {
         if let err = installError {
             let detail = AfcIO.describe(err)
             idevice_error_free(err)
+            if ProcessInfo.processInfo.systemUptime >= installDeadline {
+                throw NSError(domain: "LegacyTunnel", code: 21,
+                              userInfo: [NSLocalizedDescriptionKey:
+                                String(format: "classic installation_proxy 安装超时（%d 秒）", Int(installTimeout))])
+            }
             throw NSError(domain: "LegacyTunnel", code: 9,
                           userInfo: [NSLocalizedDescriptionKey: "classic installation_proxy 安装失败：\(detail)"])
+        }
+        if ProcessInfo.processInfo.systemUptime >= installDeadline {
+            throw NSError(domain: "LegacyTunnel", code: 21,
+                          userInfo: [NSLocalizedDescriptionKey:
+                            String(format: "classic installation_proxy 安装超时（%d 秒）", Int(installTimeout))])
         }
         log(LD("Legacy classic 安装完成"))
         return stringValue(h, "UniqueDeviceID")

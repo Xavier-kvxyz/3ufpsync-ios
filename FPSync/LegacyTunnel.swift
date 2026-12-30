@@ -20,7 +20,6 @@ final class LegacyTunnel {
         let lockdownd: OpaquePointer
         let afc: OpaquePointer
         let installationProxy: OpaquePointer
-        let devices: [OpaquePointer]
         let fds: [Int32]
     }
 
@@ -87,13 +86,18 @@ final class LegacyTunnel {
                           userInfo: [NSLocalizedDescriptionKey: "无法连接 \(host):62078"])
         }
         var fds: [Int32] = [lockFD]
-        var devices: [OpaquePointer] = []
+        // An IdeviceHandle is consumed by lockdownd_new / afc_client_new /
+        // installation_proxy_new (Box::from_raw) — the client owns it and
+        // *_client_free releases it. Freeing such a handle again here is a
+        // double free (SIGABRT in malloc) — only a device not yet handed to
+        // a client may be released on the failure path.
+        var pendingDevice: OpaquePointer?
         var lockdowndForCleanup: OpaquePointer?
         var opened = false
         defer {
             if !opened {
                 if let lockdowndForCleanup { lockdownd_client_free(lockdowndForCleanup) }
-                for device in devices { idevice_free(device) }
+                if let pendingDevice { idevice_free(pendingDevice) }
                 for fd in fds { close(fd) }
             }
         }
@@ -104,12 +108,14 @@ final class LegacyTunnel {
             if let err = take(err, "idevice_from_fd 失败") { throw err }
             guard let device else { throw NSError(domain: "LegacyTunnel", code: 4,
                                                  userInfo: [NSLocalizedDescriptionKey: "idevice 句柄为空"]) }
-            devices.append(device)
+            pendingDevice = device
             return device
         }
 
         let lockDevice = try makeDevice(lockFD, label: "3uFPSync-legacy")
         var lockdownd: OpaquePointer?
+        // Ownership of lockDevice moves into the client handle.
+        pendingDevice = nil
         if let err = take(lockdownd_new(lockDevice, &lockdownd), "lockdownd_new 失败") { throw err }
         guard let lockdownd else { throw NSError(domain: "LegacyTunnel", code: 5,
                                                  userInfo: [NSLocalizedDescriptionKey: "lockdownd 句柄为空"]) }
@@ -138,18 +144,21 @@ final class LegacyTunnel {
 
         let afcDevice = try startService("com.apple.afc")
         var afc: OpaquePointer?
+        // Ownership of afcDevice moves into the AFC client handle.
+        pendingDevice = nil
         if let err = take(afc_client_new(afcDevice, &afc), "AFC 创建失败") { throw err }
         guard let afc else { throw NSError(domain: "LegacyTunnel", code: 7,
                                            userInfo: [NSLocalizedDescriptionKey: "AFC 句柄为空"]) }
 
         let proxyDevice = try startService("com.apple.mobile.installation_proxy")
         var proxy: OpaquePointer?
+        // Ownership of proxyDevice moves into the installation_proxy client handle.
+        pendingDevice = nil
         if let err = take(installation_proxy_new(proxyDevice, &proxy), "installation_proxy 创建失败") { throw err }
         guard let proxy else { throw NSError(domain: "LegacyTunnel", code: 8,
                                              userInfo: [NSLocalizedDescriptionKey: "installation_proxy 句柄为空"]) }
         opened = true
-        return Handles(lockdownd: lockdownd, afc: afc, installationProxy: proxy,
-                       devices: devices, fds: fds)
+        return Handles(lockdownd: lockdownd, afc: afc, installationProxy: proxy, fds: fds)
     }
 
     static func startATCConnection(handles: Handles, host: String, pairingData: Data,
@@ -238,7 +247,6 @@ final class LegacyTunnel {
             afc_client_free(h.afc)
             installation_proxy_client_free(h.installationProxy)
             lockdownd_client_free(h.lockdownd)
-            for d in h.devices { idevice_free(d) }
             for fd in h.fds { close(fd) }
         }
         guard let udid = stringValue(h, "UniqueDeviceID"), !udid.isEmpty else {
@@ -298,7 +306,6 @@ final class LegacyTunnel {
             afc_client_free(h.afc)
             installation_proxy_client_free(h.installationProxy)
             lockdownd_client_free(h.lockdownd)
-            for device in h.devices { idevice_free(device) }
             for fd in h.fds { close(fd) }
         }
         let name = "fpsync-legacy-\(UUID().uuidString.prefix(8)).ipa"

@@ -21,7 +21,7 @@
 
 ### VPN-free direct mode
 - VPN-free direct mode (ldprobe + CoreDeviceProxy) is now limited to iOS 26.4+; on iOS 17–26.3 composite pairing files go straight to remote pairing + loopback, and a classic-only file reports the "remote pairing required" message
-- Home screen: iOS 17–26.3 shows "免 VPN · 需 iOS 26.4+"; iOS 15/16 shows "iOS 15/16 · 需开启回环"
+- Home screen: iOS 17–26.3 shows "VPN-free · Requires iOS 26.4+"; iOS 15/16 shows "iOS 15/16 · Loopback required"
 
 ### Other
 - Authorization state (first authorization time) stays in the Keychain per provider (3u / i4); uninstall, reinstall, or changing/clearing the pairing file does not clear it

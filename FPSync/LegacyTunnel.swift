@@ -161,8 +161,21 @@ final class LegacyTunnel {
         return Handles(lockdownd: lockdownd, afc: afc, installationProxy: proxy, fds: fds)
     }
 
+    /// A classic ATC connection plus the handles that have to be released
+    /// after it is closed.
+    struct ATCStream {
+        let connection: AtcConnection
+        let stream: OpaquePointer?
+        let fds: [Int32]
+        func close() {
+            connection.close()
+            if let stream { idevice_stream_free(stream) }
+            for fd in fds { Darwin.close(fd) }
+        }
+    }
+
     static func startATCConnection(handles: Handles, host: String, pairingData: Data,
-                                   log: @escaping (String) -> Void) throws -> AtcConnection {
+                                   log: @escaping (String) -> Void) throws -> ATCStream {
         var port: UInt16 = 0
         var tls = false
         var err: UnsafeMutablePointer<IdeviceFfiError>?
@@ -171,7 +184,7 @@ final class LegacyTunnel {
         switch LegacySupport.atcTransport(usesTLS: tls) {
         case .tls:
             log("classic ATC 使用 TLS")
-            return try LegacyTLS.connect(host: host, port: port, pairingData: pairingData, log: log)
+            return try startATCTLS(host: host, port: port, pairingData: pairingData, log: log)
         case .plain:
             break
         }
@@ -179,26 +192,64 @@ final class LegacyTunnel {
             throw NSError(domain: "LegacyTunnel", code: 11,
                           userInfo: [NSLocalizedDescriptionKey: "无法连接 com.apple.atc 端口 \(port)"])
         }
-        return AtcConnection(socket: fd, log: log)
+        return ATCStream(connection: AtcConnection(socket: fd, log: log), stream: nil, fds: [fd])
     }
 
-    /// Starts the legacy ATC service and returns a plain TCP socket suitable
-    /// for `AtcConnection(socket:log:)`.
-    static func startATCSocket(handles: Handles, host: String) throws -> Int32 {
-        var port: UInt16 = 0
-        var tls = false
-        var err: UnsafeMutablePointer<IdeviceFfiError>?
-        "com.apple.atc".withCString { err = lockdownd_start_service(handles.lockdownd, $0, &port, &tls) }
-        if let err = take(err, "启动 com.apple.atc 失败") { throw err }
-        guard !tls else {
-            throw NSError(domain: "LegacyTunnel", code: 10,
-                          userInfo: [NSLocalizedDescriptionKey: "classic ATC 需要使用 TLS，当前未实现"])
+    /// Classic `com.apple.atc` over TLS using the vendored idevice TLS session
+    /// (`idevice_start_session` — the same call that already works for classic
+    /// AFC / installation_proxy). The hand-rolled CFStream TLS opened but the
+    /// device closed the stream right away (0 bytes read, send timeout), so it
+    /// is not used for ATC anymore.
+    private static func startATCTLS(host: String, port: UInt16, pairingData: Data,
+                                    log: @escaping (String) -> Void) throws -> ATCStream {
+        let classicData = classicPairingData(from: pairingData)
+        var pairRecord: OpaquePointer?
+        let parse = classicData.withUnsafeBytes { buf in
+            idevice_pairing_file_from_bytes(buf.baseAddress?.assumingMemoryBound(to: UInt8.self),
+                                            UInt(classicData.count), &pairRecord)
         }
+        if let err = take(parse, "解析 classic 配对文件失败") { throw err }
+        guard let pairRecord else {
+            throw NSError(domain: "LegacyTunnel", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey: "配对文件为空"])
+        }
+        defer { idevice_pairing_file_free(pairRecord) }
+
         guard let fd = connectFD(host: host, port: port) else {
             throw NSError(domain: "LegacyTunnel", code: 11,
                           userInfo: [NSLocalizedDescriptionKey: "无法连接 com.apple.atc 端口 \(port)"])
         }
-        return fd
+        var device: OpaquePointer?
+        var err: UnsafeMutablePointer<IdeviceFfiError>?
+        "3uFPSync-atc".withCString { err = idevice_from_fd(fd, $0, &device) }
+        if let err = take(err, "idevice_from_fd 失败") {
+            Darwin.close(fd)
+            throw err
+        }
+        guard let device else {
+            Darwin.close(fd)
+            throw NSError(domain: "LegacyTunnel", code: 4,
+                          userInfo: [NSLocalizedDescriptionKey: "idevice 句柄为空"])
+        }
+        if let err = take(idevice_start_session(device, pairRecord, false), "classic ATC TLS 会话失败") {
+            idevice_free(device)
+            Darwin.close(fd)
+            throw err
+        }
+        var streamRaw: OpaquePointer?
+        if let err = take(idevice_to_stream(device, &streamRaw), "idevice_to_stream 失败") {
+            // idevice_to_stream consumes the device handle.
+            Darwin.close(fd)
+            throw err
+        }
+        guard let streamRaw else {
+            Darwin.close(fd)
+            throw NSError(domain: "LegacyTunnel", code: 10,
+                          userInfo: [NSLocalizedDescriptionKey: "classic ATC TLS 流句柄为空"])
+        }
+        log("classic ATC TLS 会话已建立（idevice_start_session）")
+        return ATCStream(connection: AtcConnection(adapterStream: streamRaw, log: log),
+                         stream: streamRaw, fds: [fd])
     }
 
     private static func value(_ h: Handles, key: String, domain: String? = nil) -> plist_t? {
@@ -265,7 +316,7 @@ final class LegacyTunnel {
         // Classic com.apple.atc speaks the ATC plist protocol straight away:
         // no RSDCheckin (that is only for the iOS 17+ .shim.remote service;
         // sending one here desyncs the little-endian ATC framing).
-        let result = AtcHandshake.run(connection: atc, grappa: step2.grappa, timeout: 30,
+        let result = AtcHandshake.run(connection: atc.connection, grappa: step2.grappa, timeout: 30,
                                       cancelToken: cancelToken, rsdCheckinLabel: nil, log: log)
         let outcome: AtcHandshake.Outcome
         switch result {
@@ -284,7 +335,7 @@ final class LegacyTunnel {
         progress?(0.75)
         try AfcIO.writeFile(client: h.afc, path: "/AirFair/sync/afsync.rs", data: step3.rs, log: log)
         try AfcIO.writeFile(client: h.afc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig, log: log)
-        switch AtcHandshake.finishSync(connection: atc, cancelToken: cancelToken, log: log) {
+        switch AtcHandshake.finishSync(connection: atc.connection, cancelToken: cancelToken, log: log) {
         case .success: break
         case .failure(let f): throw NSError(domain: "LegacyTunnel", code: 15, userInfo: [NSLocalizedDescriptionKey: f.message])
         }
@@ -366,6 +417,7 @@ final class LegacyTunnel {
         if let err = installError {
             let detail = AfcIO.describe(err)
             idevice_error_free(err)
+            log("classic installation_proxy 失败原文：\(detail)")
             if ProcessInfo.processInfo.systemUptime >= installDeadline {
                 throw NSError(domain: "LegacyTunnel", code: 21,
                               userInfo: [NSLocalizedDescriptionKey:

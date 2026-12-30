@@ -69,13 +69,11 @@ enum LegacyTLS {
         CFWriteStreamSetProperty(writeStream, sslKey, settings as CFDictionary)
 
         guard CFReadStreamOpen(readStream), CFWriteStreamOpen(writeStream) else {
-            if let errRef = CFReadStreamCopyError(readStream) {
-                let err = errRef.takeRetainedValue() as Error
-                log("LegacyTLS 读流打开失败：\(err.localizedDescription)")
+            if let err = CFReadStreamCopyError(readStream) {
+                log("LegacyTLS 读流打开失败：\((err as Error).localizedDescription)")
             }
-            if let errRef = CFWriteStreamCopyError(writeStream) {
-                let err = errRef.takeRetainedValue() as Error
-                log("LegacyTLS 写流打开失败：\(err.localizedDescription)")
+            if let err = CFWriteStreamCopyError(writeStream) {
+                log("LegacyTLS 写流打开失败：\((err as Error).localizedDescription)")
             }
             CFReadStreamClose(readStream)
             CFWriteStreamClose(writeStream)
@@ -87,9 +85,8 @@ enum LegacyTLS {
                 var buffer = [UInt8](repeating: 0, count: 4096)
                 let n = CFReadStreamRead(readStream, &buffer, buffer.count)
                 if n > 0 { return Data(buffer[0..<n]) }
-                if n < 0, let errRef = CFReadStreamCopyError(readStream) {
-                    let err = errRef.takeRetainedValue() as Error
-                    log("LegacyTLS 读失败：\(err.localizedDescription)")
+                if n < 0, let err = CFReadStreamCopyError(readStream) {
+                    log("LegacyTLS 读失败：\((err as Error).localizedDescription)")
                 }
                 return nil
             },
@@ -102,9 +99,8 @@ enum LegacyTLS {
                         return CFWriteStreamWrite(writeStream, base + sent, bytes.count - sent)
                     }
                     if written <= 0 {
-                        if let errRef = CFWriteStreamCopyError(writeStream) {
-                            let err = errRef.takeRetainedValue() as Error
-                            log("LegacyTLS 写失败：\(err.localizedDescription)")
+                        if let err = CFWriteStreamCopyError(writeStream) {
+                            log("LegacyTLS 写失败：\((err as Error).localizedDescription)")
                         }
                         return "TLS send timeout"
                     }

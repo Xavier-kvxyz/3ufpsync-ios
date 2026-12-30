@@ -4,10 +4,6 @@
 > **This release is a fix for iOS 15/16. iOS 17 and later can ignore it.**
 > Please report issues at: https://github.com/soci-art/3uFPSync-iOS/issues
 
-# 3uFPSync-iOS v1.1.0 (build 7)
-
-> Pre-release: consolidates the iOS 15/16 authorisation and install fixes from builds 3–7.
-
 ## Fixes
 
 - Fixed iOS 15/16 still showing "tunnel not connected" after enabling LocalDevVPN, and stage 0 reporting that the pairing port 10.7.0.1:62078 could not be reached

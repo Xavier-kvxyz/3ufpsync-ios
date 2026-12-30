@@ -6,8 +6,14 @@
 
 # 3uFPSync-iOS v1.1.0 (build 7)
 
+> Pre-release: consolidates the iOS 15/16 authorisation and install fixes from builds 3–7.
+
 ## Fixes
 
+- Fixed iOS 15/16 still showing "tunnel not connected" after enabling LocalDevVPN, and stage 0 reporting that the pairing port 10.7.0.1:62078 could not be reached
+- Fixed the iOS 15/16 crash when tapping "device authorization / re-authorize" (issue #18)
+- Fixed the iOS 15/16 crash at the end of the install flow
+- Fixed iOS 15/16 authorisation failing with "response packet truncated" (issue #18)
 - Fixed iOS 15/16 authorisation failing at the classic ATC stage because the TLS client identity could not be created (issue #18)
 - Added a timeout to the iOS 15/16 install stage so it no longer waits forever
 

@@ -248,7 +248,7 @@ final class LegacyTunnel {
                           userInfo: [NSLocalizedDescriptionKey: "classic ATC TLS 流句柄为空"])
         }
         log("classic ATC TLS 会话已建立（idevice_start_session）")
-        return ATCStream(connection: AtcConnection(adapterStream: streamRaw, log: log),
+        return ATCStream(connection: AtcConnection(tlsStream: streamRaw, fd: fd, log: log),
                          stream: streamRaw, fds: [fd])
     }
 
